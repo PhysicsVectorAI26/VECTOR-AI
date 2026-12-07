@@ -114,20 +114,6 @@
             </intent-filter>
         </activity>
 
-        <!-- Auto-taps WhatsApp's Send button. User enables it in Settings → Accessibility. -->
-        <service
-            android:name=".WhatsAppSender"
-            android:exported="false"
-            android:label="VECTOR WhatsApp auto-send"
-            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
-            <intent-filter>
-                <action android:name="android.accessibilityservice.AccessibilityService" />
-            </intent-filter>
-            <meta-data
-                android:name="android.accessibilityservice"
-                android:resource="@xml/accessibility_config" />
-        </service>
-
         <!-- Always-listening "Hey VECTOR" wake word (Vosk, offline). -->
         <!-- stopWithTask=false keeps it running when the app is swiped from recents. -->
         <service
