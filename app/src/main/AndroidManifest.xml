@@ -10,32 +10,22 @@
     <uses-permission android:name="com.android.alarm.permission.SET_ALARM" />
 
     <!-- "Call <name>" / messaging: look up contacts, place calls, send texts. -->
-    <uses-permission android:name="android.permission.READ_CONTACTS" />
-    <uses-permission android:name="android.permission.CALL_PHONE" />
-    <uses-permission android:name="android.permission.SEND_SMS" />
 
     <!-- Calendar: read today's events. -->
-    <uses-permission android:name="android.permission.READ_CALENDAR" />
 
     <!-- "Hey VECTOR" always-listening wake word (Vosk, offline). -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <!-- Keep the wake service alive when the phone is locked/idle. -->
-    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
     <!-- Light up the screen when woken while it's off. -->
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <!-- Re-arm the wake listener automatically after a reboot. -->
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <!-- Ensure location is on for accurate ride pickup / food delivery (one-tap system dialog). -->
-    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
-    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <!-- Turn on Bluetooth via the one-tap system consent dialog. -->
-    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
     <!-- Pop the UI to the front from the background / lock screen when woken. -->
-    <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
     <!-- "Display over other apps" — lets the wake service launch the UI from the background. -->
-    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
 
     <!-- Android 11+: needed to find / launch other apps, the dialer, messaging, music. -->
     <queries>
