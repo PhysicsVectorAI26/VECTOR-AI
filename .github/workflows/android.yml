@@ -27,6 +27,16 @@ jobs:
           echo "Using $SDKMANAGER"
           "$SDKMANAGER" --install "platforms;android-36" "platform-tools" "build-tools;36.0.0"
 
+      - name: Configure Groq API key
+        env:
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+        run: |
+          if [ -z "$GROQ_API_KEY" ]; then
+            echo "GROQ_API_KEY GitHub Secret is missing"
+            exit 1
+          fi
+          printf 'GROQ_API_KEY=%s\\n' "$GROQ_API_KEY" > local.properties
+
       - name: Build VECTOR
         run: |
           chmod +x gradlew
