@@ -1131,7 +1131,7 @@ private fun HomeScreen(
             LogoBadge()
             Spacer(Modifier.weight(1f))
             Text(
-                "NAOMI",
+                "VECTOR",
                 fontFamily = SpaceGrotesk,
                 fontWeight = FontWeight.Bold,
                 fontSize = 22.sp,
@@ -1544,7 +1544,7 @@ private fun LogoBadge() {
             .border(1.dp, GlassBorder, CircleShape),
         contentAlignment = Alignment.Center
     ) {
-        Text("N", color = Color(0xFF0F131F), fontFamily = SpaceGrotesk, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+        Text("V", color = Color(0xFF0F131F), fontFamily = SpaceGrotesk, fontWeight = FontWeight.Bold, fontSize = 14.sp)
     }
 }
 
