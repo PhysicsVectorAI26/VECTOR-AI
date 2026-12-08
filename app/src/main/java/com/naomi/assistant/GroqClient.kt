@@ -123,7 +123,7 @@ class GroqClient(private val apiKey: String) {
 
     companion object {
         // Solid general model with good JSON-mode support and generous free limits.
-        private const val MODEL = "llama-3.3-70b-versatile"
+        private const val MODEL = "openai/gpt-oss-120b"
 
         private val INTENT_PROMPT = """
             You are the intent parser for VECTOR, a phone voice assistant. Convert the user's
