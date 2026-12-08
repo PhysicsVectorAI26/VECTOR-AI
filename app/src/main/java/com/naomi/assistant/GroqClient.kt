@@ -9,6 +9,7 @@ import okhttp3.RequestBody.Companion.toRequestBody
 import org.json.JSONArray
 import org.json.JSONObject
 import java.util.concurrent.TimeUnit
+import java.io.IOException
 
 /**
  * Cloud brain via Groq (OpenAI-compatible chat completions) — free, fast, generous limits.
@@ -109,16 +110,23 @@ class GroqClient(private val apiKey: String) {
         client.newCall(request).execute().use { resp ->
             val raw = resp.body?.string().orEmpty()
             if (!resp.isSuccessful) {
-                android.util.Log.e("VECTOR", "Groq ${resp.code}: $raw")
-                return null
+                val detail = try {
+                    JSONObject(raw).optJSONObject("error")?.optString("message")
+                } catch (_: Exception) { null }
+                val safeDetail = detail?.takeIf { it.isNotBlank() } ?: raw.take(300)
+                throw IOException("Groq HTTP ${resp.code}: $safeDetail")
             }
-            return JSONObject(raw)
+            val result = JSONObject(raw)
                 .optJSONArray("choices")
                 ?.optJSONObject(0)
                 ?.optJSONObject("message")
                 ?.optString("content")
                 ?.trim()
                 ?.ifBlank { null }
+            if (result == null) {
+                throw IOException("Groq returned no message content. Response: ${raw.take(300)}")
+            }
+            return result
         }
     }
 
