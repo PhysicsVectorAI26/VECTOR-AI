@@ -273,7 +273,7 @@ class MainActivity : ComponentActivity() {
 
         // Restore the smart-mode (cloud) preference and apply it to the brain.
         val prefs = getSharedPreferences("naomi", MODE_PRIVATE)
-        smartMode = prefs.getBoolean("smart", false)
+        smartMode = prefs.getBoolean("smart", true)
         brain.smartMode = smartMode
 
         // Restore the tuned voice-match threshold and hand it to the wake service.
@@ -789,15 +789,25 @@ class MainActivity : ComponentActivity() {
                 askFollowUp(reply.text)
             } else {
                 enterMood(Mood.SPEAKING)
-                // Keep wake paused if recording is active — mic belongs to MediaRecorder.
-                val resumeWake = wakeEnabled && !VoiceRecorder.isRecording
+                // The microphone belongs to MediaRecorder while recording.
+                val canListenAgain = !VoiceRecorder.isRecording
                 status = when {
-                    VoiceRecorder.isRecording -> "Recording… tap the orb to stop"
+                    !canListenAgain -> "Recording… tap the orb to stop"
                     wakeEnabled -> "Say \"VECTOR\" anytime…"
-                    else -> "Tap the orb or say \"VECTOR\""
+                    else -> "Listening for your next question…"
                 }
-                speaker.speak(reply.text) { enterMood(Mood.IDLE) }
-                if (resumeWake) WakeService.resume(this@MainActivity)
+                speaker.speak(reply.text) {
+                    if (canListenAgain && !isFinishing) {
+                        if (wakeEnabled) {
+                            enterMood(Mood.IDLE)
+                            WakeService.resume(this@MainActivity)
+                        } else {
+                            startListening()
+                        }
+                    } else {
+                        enterMood(Mood.IDLE)
+                    }
+                }
             }
         }
     }
