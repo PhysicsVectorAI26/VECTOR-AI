@@ -94,6 +94,7 @@ class GroqClient(private val apiKey: String) {
 
         val body = JSONObject().apply {
             put("model", MODEL)
+            put("include_reasoning", false)
             put("temperature", if (jsonMode) 0.0 else 0.4)
             if (jsonMode) put("response_format", JSONObject().put("type", "json_object"))
             put("messages", messages)
