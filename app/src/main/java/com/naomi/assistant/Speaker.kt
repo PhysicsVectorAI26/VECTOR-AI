@@ -8,13 +8,6 @@ import android.speech.tts.UtteranceProgressListener
 import android.speech.tts.Voice
 import java.util.Locale
 
-/**
- * Wraps Android's built-in TextToSpeech — VECTOR's "mouth".
- * Zero dependencies, works offline once the system voice data is installed.
- *
- * Supports an [onDone] callback (delivered on the main thread) so the app can, e.g.,
- * start listening again right after VECTOR finishes asking a question.
- */
 class Speaker(context: Context) {
 
     private val mainHandler = Handler(Looper.getMainLooper())
@@ -22,12 +15,20 @@ class Speaker(context: Context) {
     private var ready = false
 
     private val tts = TextToSpeech(context) { status ->
-        if (status == TextToSpeech.SUCCESS) { ready = true; pickVoice() }
+        if (status == TextToSpeech.SUCCESS) {
+            ready = true
+            tts.setSpeechRate(0.92f)
+            tts.setPitch(0.88f)
+            pickVoice()
+        }
     }.also {
         it.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
             override fun onStart(utteranceId: String?) {}
             override fun onDone(utteranceId: String?) {
-                pendingOnDone?.let { cb -> pendingOnDone = null; mainHandler.post(cb) }
+                pendingOnDone?.let { cb ->
+                    pendingOnDone = null
+                    mainHandler.post(cb)
+                }
             }
             @Deprecated("deprecated in API 21")
             override fun onError(utteranceId: String?) { pendingOnDone = null }
@@ -36,40 +37,43 @@ class Speaker(context: Context) {
     }
 
     private fun pickVoice() {
-        val voices = tts.voices ?: run {
-            tts.language = Locale("en", "IN")
-            return
-        }
-        // Prefer: offline, English, female label, highest quality. en-IN > en-US > any English.
-        fun score(v: Voice): Int {
-            if (v.isNetworkConnectionRequired) return -1
-            if (v.locale.language != "en") return -1
-            val n = v.name.lowercase(Locale.getDefault())
-            val isFemale = n.contains("female") || n.contains("-f-") || n.contains("_f_") ||
-                n.contains("f-local") || n.contains("sfg") || n.contains("sfc")
-            if (!isFemale) return -1
-            val localeBonus = when (v.locale.country.uppercase()) {
-                "IN" -> 200
+        val voices = tts.voices?.filter {
+            !it.isNetworkConnectionRequired && it.locale.language == "en"
+        } ?: emptyList()
+
+        fun maleScore(v: Voice): Int {
+            val name = v.name.lowercase(Locale.ROOT)
+            val male = listOf("male", "m-local", "en-us-x-iom", "en-gb-x-rjs")
+                .any { name.contains(it) }
+            val female = listOf("female", "f-local", "sfg", "sfc")
+                .any { name.contains(it) }
+            if (female) return -10000
+            val localeBonus = when (v.locale.country.uppercase(Locale.ROOT)) {
+                "IN" -> 300
+                "GB" -> 200
                 "US" -> 100
-                "GB" -> 50
                 else -> 0
             }
-            return v.quality + localeBonus
+            return v.quality + localeBonus + if (male) 1000 else 0
         }
-        val best = voices.maxByOrNull { score(it) }?.takeIf { score(it) >= 0 }
+
+        val best = voices.maxByOrNull { maleScore(it) }
         if (best != null) {
             tts.voice = best
-            android.util.Log.d("VECTOR", "TTS voice: ${best.name} quality=${best.quality}")
+            android.util.Log.d("VECTOR", "Selected English voice: ${best.name}, quality=${best.quality}")
         } else {
             tts.language = Locale("en", "IN")
-            android.util.Log.d("VECTOR", "TTS: no female voice found, using en-IN locale")
+            android.util.Log.d("VECTOR", "No offline English voice found; using en-IN default")
         }
     }
 
     fun speak(text: String, onDone: (() -> Unit)? = null) {
-        if (!ready || text.isBlank()) { onDone?.let { mainHandler.post(it) }; return }
+        if (!ready || text.isBlank()) {
+            onDone?.let { mainHandler.post(it) }
+            return
+        }
         pendingOnDone = onDone
-        tts.speak(text, TextToSpeech.QUEUE_FLUSH, null, "naomi-utterance")
+        tts.speak(text, TextToSpeech.QUEUE_FLUSH, null, "vector-utterance")
     }
 
     fun stop() {
