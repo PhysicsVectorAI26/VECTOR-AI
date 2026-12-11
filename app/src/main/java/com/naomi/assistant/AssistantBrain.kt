@@ -2,6 +2,7 @@ package com.naomi.assistant
 
 import android.content.Context
 import org.json.JSONObject
+import org.json.JSONArray
 
 /** What VECTOR should say back, and whether she should immediately listen again. */
 data class Reply(val text: String, val listenAgain: Boolean = false)
@@ -35,6 +36,41 @@ class AssistantBrain(context: Context, geminiApiKey: String, groqApiKey: String)
     // Rolling conversation memory (user, naomi) so follow-up answers resolve in context.
     private val history = ArrayDeque<Pair<String, String>>()
     private val maxHistory = 6
+    private val historyPrefs = context.applicationContext
+        .getSharedPreferences("vector_conversation", android.content.Context.MODE_PRIVATE)
+
+    init {
+        try {
+            val saved = historyPrefs.getString("history", null)
+            if (!saved.isNullOrBlank()) {
+                val array = JSONArray(saved)
+                for (i in 0 until array.length()) {
+                    val item = array.getJSONObject(i)
+                    val user = item.optString("user")
+                    val reply = item.optString("reply")
+                    if (user.isNotBlank() && reply.isNotBlank()) {
+                        history.addLast(user to reply)
+                    }
+                }
+                while (history.size > maxHistory) history.removeFirst()
+            }
+        } catch (e: Exception) {
+            android.util.Log.w("VECTOR", "Could not restore history", e)
+            history.clear()
+        }
+    }
+
+    private fun saveHistory() {
+        try {
+            val array = JSONArray()
+            history.forEach { (user, reply) ->
+                array.put(JSONObject().put("user", user).put("reply", reply))
+            }
+            historyPrefs.edit().putString("history", array.toString()).apply()
+        } catch (e: Exception) {
+            android.util.Log.e("VECTOR", "Could not save history", e)
+        }
+    }
 
     // True when VECTOR's last reply was an open question (not a structured Ask) and we're
     // waiting for the user's answer to route conversationally through Groq.
@@ -74,6 +110,8 @@ class AssistantBrain(context: Context, geminiApiKey: String, groqApiKey: String)
         // Remember this exchange for the next turn's context.
         history.addLast(userText to reply.text)
         while (history.size > maxHistory) history.removeFirst()
+
+        saveHistory()
 
         return reply.copy(listenAgain = question || reply.listenAgain)
     }
@@ -243,5 +281,5 @@ class AssistantBrain(context: Context, geminiApiKey: String, groqApiKey: String)
 
     /** Full conversational reset — drop any pending follow-up AND the conversation history.
      *  Called when the user backs out / leaves, so the next turn starts fresh. */
-    fun cancel() { reset(); followUpStreak = 0; history.clear() }
+    fun cancel() { reset(); followUpStreak = 0 }
 }
