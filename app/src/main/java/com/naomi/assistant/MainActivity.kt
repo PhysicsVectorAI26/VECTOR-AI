@@ -12,6 +12,10 @@ import android.media.AudioFormat
 import android.media.AudioRecord
 import android.media.MediaRecorder
 import android.net.Uri
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.util.Base64
+import java.io.ByteArrayOutputStream
 import android.os.Build
 import android.os.Bundle
 import android.os.Handler
@@ -215,6 +219,81 @@ class MainActivity : ComponentActivity() {
     private var pendingAfterLocation: (() -> Unit)? = null
 
     /** Receives the result of the one-tap "turn on location" system dialog. */
+
+    private var selectedImageBase64 by mutableStateOf<String?>(null)
+
+    private val galleryImageLauncher =
+        registerForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+            if (uri != null) lifecycleScope.launch {
+                status = "Loading image…"
+                val encoded = withContext(Dispatchers.IO) {
+                    try {
+                        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                        contentResolver.openInputStream(uri)?.use {
+                            BitmapFactory.decodeStream(it, null, bounds)
+                        }
+                        var sample = 1
+                        while (bounds.outWidth / sample > 1600 ||
+                               bounds.outHeight / sample > 1600) sample *= 2
+                        val bitmap = contentResolver.openInputStream(uri)?.use {
+                            BitmapFactory.decodeStream(
+                                it, null, BitmapFactory.Options().apply { inSampleSize = sample }
+                            )
+                        }
+                        bitmap?.let { encodeImage(it) }
+                    } catch (_: Exception) { null }
+                }
+                selectedImageBase64 = encoded
+                status = if (encoded != null) "Image ready — ask VECTOR about it"
+                         else "Could not load that image"
+            }
+        }
+
+    private val cameraImageLauncher =
+        registerForActivityResult(ActivityResultContracts.TakePicturePreview()) { bitmap ->
+            if (bitmap != null) {
+                selectedImageBase64 = encodeImage(bitmap)
+                status = "Photo ready — ask VECTOR about it"
+            }
+        }
+
+    private fun encodeImage(source: Bitmap): String {
+        val scale = minOf(1f, 1280f / maxOf(source.width, source.height).toFloat())
+        val bitmap = if (scale < 1f) Bitmap.createScaledBitmap(
+            source,
+            (source.width * scale).toInt().coerceAtLeast(1),
+            (source.height * scale).toInt().coerceAtLeast(1),
+            true
+        ) else source
+        val output = ByteArrayOutputStream()
+        bitmap.compress(Bitmap.CompressFormat.JPEG, 82, output)
+        return Base64.encodeToString(output.toByteArray(), Base64.NO_WRAP)
+    }
+
+    private fun askAboutSelectedImage(prompt: String) {
+        val image = selectedImageBase64
+        if (image == null) {
+            status = "Choose a photo first"
+            return
+        }
+        turnJob = lifecycleScope.launch {
+            enterMood(Mood.THINKING)
+            status = "Analyzing image…"
+            val question = prompt.ifBlank { "Describe this image." }
+            val answer = brain.askAboutImage(question, image)
+            transcript = "You: $question\n\nVECTOR: $answer"
+            enterMood(Mood.SPEAKING)
+            status = "Speaking…"
+            speaker.speak(answer) {
+                enterMood(Mood.IDLE)
+                status = if (wakeEnabled) "Say \"VECTOR\" anytime…"
+                         else "Tap the orb or say \"VECTOR\""
+                if (wakeEnabled) WakeService.resume(this@MainActivity)
+                else startListening()
+            }
+        }
+    }
+
     private val locationSettingsLauncher =
         registerForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) {
             // Proceed regardless of allow/deny — the target app will prompt again if still off.
@@ -343,6 +422,10 @@ class MainActivity : ComponentActivity() {
                         onUpdateFact  = { old, key, value -> updateFact(old, key, value) },
                         onDeleteFact  = { key -> deleteFact(key) },
                         onOpenSetup   = { openSetup(it) },
+                        onPickImage = { galleryImageLauncher.launch("image/*") },
+                        onTakePhoto = { cameraImageLauncher.launch(null) },
+                        onAskImage = { askAboutSelectedImage(it) },
+                        hasImage = selectedImageBase64 != null,
                     )
                     // Splash overlay — shown on normal launcher open, skipped on voice wake.
                     if (showSplash) {
@@ -1029,6 +1112,10 @@ private fun VECTORApp(
     onUpdateFact: (String, String, String) -> Unit,
     onDeleteFact: (String) -> Unit,
     onOpenSetup: (MainActivity.Setup) -> Unit,
+    onPickImage: () -> Unit,
+    onTakePhoto: () -> Unit,
+    onAskImage: (String) -> Unit,
+    hasImage: Boolean,
 ) {
     Box(
         Modifier
@@ -1047,7 +1134,11 @@ private fun VECTORApp(
                     mood = mood, status = status, transcript = transcript,
                     factCount = facts.size,
                     onOrbTap = onOrbTap,
-                    onNavigate = onNavigate
+                    onNavigate = onNavigate,
+                    onPickImage = onPickImage,
+                    onTakePhoto = onTakePhoto,
+                    onAskImage = onAskImage,
+                    hasImage = hasImage
                 )
                 MainActivity.Screen.FACTS -> FactsScreen(
                     facts = facts,
@@ -1122,6 +1213,10 @@ private fun HomeScreen(
     factCount: Int,
     onOrbTap: () -> Unit,
     onNavigate: (MainActivity.Screen) -> Unit,
+    onPickImage: () -> Unit,
+    onTakePhoto: () -> Unit,
+    onAskImage: (String) -> Unit,
+    hasImage: Boolean,
 ) {
     val isRecording = status.startsWith("Recording")
 
@@ -1187,6 +1282,37 @@ private fun HomeScreen(
                 )
             }
             TranscriptCard(transcript = transcript)
+
+            var imageQuestion by remember { mutableStateOf("Describe this image") }
+            Text(
+                if (hasImage) "IMAGE READY" else "ASK VECTOR ABOUT A PHOTO",
+                fontFamily = SpaceGrotesk,
+                fontWeight = FontWeight.SemiBold,
+                fontSize = 11.sp,
+                letterSpacing = 1.4.sp,
+                color = CyanAccent
+            )
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                ImageActionChip("Camera", onTakePhoto, Modifier.weight(1f))
+                ImageActionChip("Gallery", onPickImage, Modifier.weight(1f))
+            }
+            OutlinedTextField(
+                value = imageQuestion,
+                onValueChange = { imageQuestion = it },
+                modifier = Modifier.fillMaxWidth(),
+                label = { Text("What should VECTOR look for?") },
+                singleLine = true
+            )
+            ImageActionChip(
+                "Analyze image",
+                { onAskImage(imageQuestion) },
+                Modifier.fillMaxWidth(),
+                enabled = hasImage
+            )
+
             Spacer(Modifier.height(4.dp))
         }
 
@@ -1194,6 +1320,33 @@ private fun HomeScreen(
             current = MainActivity.Screen.HOME,
             factCount = factCount,
             onNavigate = onNavigate
+        )
+    }
+}
+
+
+@Composable
+private fun ImageActionChip(
+    label: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true
+) {
+    Box(
+        modifier
+            .clip(RoundedCornerShape(14.dp))
+            .background(if (enabled) PrimaryViolet.copy(alpha = 0.18f) else GlassFill)
+            .border(1.dp, GlassBorder, RoundedCornerShape(14.dp))
+            .clickable(enabled = enabled, onClick = onClick)
+            .padding(horizontal = 14.dp, vertical = 13.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            label,
+            fontFamily = SpaceGrotesk,
+            fontWeight = FontWeight.SemiBold,
+            fontSize = 13.sp,
+            color = if (enabled) OnSurface else OnSurfaceVariant.copy(alpha = 0.45f)
         )
     }
 }

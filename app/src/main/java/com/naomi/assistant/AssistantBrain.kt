@@ -50,6 +50,9 @@ class AssistantBrain(context: Context, geminiApiKey: String, groqApiKey: String)
      * Public entry point. Runs the turn, then decides whether VECTOR's reply is a question that
      * should reopen the mic, and records the exchange so the next turn has conversational context.
      */
+    suspend fun askAboutImage(prompt: String, base64Jpeg: String): String =
+        groq.askWithImage(prompt, base64Jpeg)
+
     suspend fun handle(userText: String): Reply {
         val wasFollowUp = expectingFollowUp
         val reply = handleInternal(userText, wasFollowUp)

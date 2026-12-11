@@ -45,6 +45,57 @@ class GroqClient(private val apiKey: String) {
         }
     }
 
+
+    /** Analyze a user-selected image with Groq vision. */
+    suspend fun askWithImage(prompt: String, base64Jpeg: String): String =
+        withContext(Dispatchers.IO) {
+            if (apiKey.isBlank()) return@withContext "My Groq key is missing."
+            try {
+                val content = JSONArray()
+                    .put(JSONObject().put("type", "text")
+                        .put("text", prompt.ifBlank { "Describe this image." }))
+                    .put(JSONObject().put("type", "image_url")
+                        .put("image_url", JSONObject().put(
+                            "url", "data:image/jpeg;base64,$base64Jpeg"
+                        )))
+                val messages = JSONArray()
+                    .put(JSONObject().put("role", "system").put(
+                        "content",
+                        "You are VECTOR, a helpful visual assistant. Carefully describe " +
+                        "what is visible, answer the user's question, and state uncertainty. " +
+                        "Do not guess personal identity. Keep the answer concise and natural."
+                    ))
+                    .put(JSONObject().put("role", "user").put("content", content))
+                val body = JSONObject()
+                    .put("model", VISION_MODEL)
+                    .put("messages", messages)
+                    .put("temperature", 0.2)
+                    .put("max_completion_tokens", 1024)
+                    .toString()
+                val request = Request.Builder()
+                    .url("https://api.groq.com/openai/v1/chat/completions")
+                    .header("Authorization", "Bearer $apiKey")
+                    .post(body.toRequestBody("application/json".toMediaType()))
+                    .build()
+                client.newCall(request).execute().use { response ->
+                    val raw = response.body?.string().orEmpty()
+                    if (!response.isSuccessful) {
+                        val detail = try {
+                            JSONObject(raw).optJSONObject("error")?.optString("message")
+                        } catch (_: Exception) { null }
+                        throw IOException("Groq HTTP ${response.code}: ${detail ?: raw.take(250)}")
+                    }
+                    JSONObject(raw).optJSONArray("choices")
+                        ?.optJSONObject(0)?.optJSONObject("message")
+                        ?.optString("content")?.trim()
+                        ?.takeIf { it.isNotBlank() }
+                        ?: "I couldn't read a response for that image."
+                }
+            } catch (e: Exception) {
+                "I couldn't analyze that image: ${e.message ?: "Please try again."}"
+            }
+        }
+
     /**
      * Fuzzy-matches a spoken contact name against a list of real contact names.
      * Returns the best-matching real name, or null if nothing is close enough.
@@ -133,6 +184,7 @@ class GroqClient(private val apiKey: String) {
     companion object {
         // Solid general model with good JSON-mode support and generous free limits.
         private const val MODEL = "openai/gpt-oss-120b"
+        private const val VISION_MODEL = "qwen/qwen3.8-27b"
 
         private val INTENT_PROMPT = """
             You are the intent parser for VECTOR, a phone voice assistant. Convert the user's
