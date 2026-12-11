@@ -2213,91 +2213,49 @@ private fun lerpColor(a: Color, b: Color, t: Float): Color = Color(
  */
 @Composable
 private fun VECTORSplash(onComplete: () -> Unit) {
-    val entry   = remember { Animatable(0f) } // 0..1 swirl-in + assemble
-    val settle  = remember { Animatable(0f) } // 0..1 flight→brand colour blend
-    val exit    = remember { Animatable(0f) } // 0..1 spread-out + grow
-    val screenAlpha = remember { Animatable(1f) }
-    val glow    = remember { Animatable(0f) }
+    val alpha = androidx.compose.animation.core.remember { Animatable(1f) }
+    val view = androidx.compose.ui.platform.LocalView.current
+    val activity = view.context as? android.app.Activity
+
+    androidx.compose.runtime.DisposableEffect(view) {
+        val window = activity?.window
+        val controller = if (window != null) {
+            androidx.core.view.WindowInsetsControllerCompat(window, view)
+        } else null
+
+        controller?.systemBarsBehavior =
+            androidx.core.view.WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+        controller?.hide(androidx.core.view.WindowInsetsCompat.Type.systemBars())
+
+        onDispose {
+            controller?.show(androidx.core.view.WindowInsetsCompat.Type.systemBars())
+        }
+    }
 
     androidx.compose.runtime.LaunchedEffect(Unit) {
-        launch { glow.animateTo(1f, animationSpec = tween(900, easing = FastOutSlowInEasing)) }
-        entry.animateTo(1f, animationSpec = tween(1150, easing = FastOutSlowInEasing))
-        settle.animateTo(1f, animationSpec = tween(340, easing = LinearEasing))
-        delay(320)
-        launch {
-            delay(300)
-            screenAlpha.animateTo(0f, animationSpec = tween(460, easing = LinearEasing))
-        }
-        exit.animateTo(1f, animationSpec = tween(720, easing = FastOutSlowInEasing))
+        delay(2200)
+        alpha.animateTo(
+            0f,
+            animationSpec = tween(450, easing = LinearEasing)
+        )
         onComplete()
     }
 
     Box(
         Modifier
             .fillMaxSize()
-            .alpha(screenAlpha.value)
-            .background(BgColor),
+            .background(Color.Black)
+            .alpha(alpha.value),
         contentAlignment = Alignment.Center
     ) {
-        // Ambient radial glow that blooms with the assembly, then dims as the strips fly apart.
-        Box(
-            Modifier
-                .size((200 * (0.4f + glow.value * 0.8f)).dp)
-                .alpha(0.35f * glow.value * (1f - exit.value))
-                .background(
-                    Brush.radialGradient(listOf(PrimaryViolet.copy(alpha = 0.30f), Color.Transparent)),
-                    CircleShape
-                )
+        androidx.compose.foundation.Image(
+            painter = androidx.compose.ui.res.painterResource(
+                id = R.drawable.vector_splash
+            ),
+            contentDescription = "VECTOR AI",
+            modifier = Modifier.fillMaxSize(),
+            contentScale = androidx.compose.ui.layout.ContentScale.Fit
         )
-
-        Canvas(Modifier.fillMaxSize()) {
-            val s = size.minDimension * 0.5f
-            val strips = buildNStrips(s)
-            val cx0 = size.width / 2f
-            val cy0 = size.height / 2f
-            val twoPi = (Math.PI * 2f).toFloat()
-            val ringR = s * 0.06f          // radius of the ring the strips start on
-
-            // How far apart the strips fan, and how much taller they grow, during the exit.
-            val spread = 2.4f
-            val grow   = 2.2f
-
-            for (st in strips) {
-                // Phase A — swirl out from the ring and pack into the N (staggered per strip).
-                val eRaw = ((entry.value - st.entryStart) / (1f - st.entryStart)).coerceIn(0f, 1f)
-                val e = FastOutSlowInEasing.transform(eRaw)
-
-                val targetRad = hypot(st.cx, st.yc)
-                val targetAng = atan2(st.yc, st.cx)
-                val rad = ringR + (targetRad - ringR) * e
-                val ang = targetAng + (1f - e) * st.turns * twoPi
-
-                var px = cx0 + rad * cos(ang)
-                var py = cy0 + rad * sin(ang)
-                var halfH = st.halfH * (0.05f + 0.95f * e)
-                var alpha = eRaw
-                val color = lerpColor(st.flightColor, st.restColor, settle.value)
-
-                // Phase C — slide apart horizontally + grow taller (outer strips grow most → 3D).
-                if (exit.value > 0f) {
-                    val xRaw = ((exit.value - st.exitStart) / (1f - st.exitStart)).coerceIn(0f, 1f)
-                    val xe = FastOutSlowInEasing.transform(xRaw)
-                    px = cx0 + st.cx * (1f + spread * xe)
-                    py = cy0 + st.yc
-                    halfH = st.halfH * (1f + grow * xe * (0.6f + st.distNorm))
-                    alpha = 1f - xe * xe
-                }
-
-                if (alpha <= 0.01f) continue
-                drawLine(
-                    color = color.copy(alpha = alpha.coerceIn(0f, 1f)),
-                    start = Offset(px, py - halfH),
-                    end   = Offset(px, py + halfH),
-                    strokeWidth = st.strokeW,
-                    cap = StrokeCap.Round
-                )
-            }
-        }
     }
 }
 
