@@ -13,26 +13,36 @@ class Speaker(context: Context) {
     private val mainHandler = Handler(Looper.getMainLooper())
     private var pendingOnDone: (() -> Unit)? = null
     private var ready = false
+    private lateinit var tts: TextToSpeech
 
-    private val tts = TextToSpeech(context) { status ->
-        if (status == TextToSpeech.SUCCESS) {
-            ready = true
-            tts.setSpeechRate(0.92f)
-            tts.setPitch(0.88f)
-            pickVoice()
+    init {
+        tts = TextToSpeech(context) { status ->
+            if (status == TextToSpeech.SUCCESS) {
+                tts.setSpeechRate(0.92f)
+                tts.setPitch(0.88f)
+                pickVoice()
+                ready = true
+            }
         }
-    }.also {
-        it.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
+
+        tts.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
             override fun onStart(utteranceId: String?) {}
+
             override fun onDone(utteranceId: String?) {
-                pendingOnDone?.let { cb ->
+                pendingOnDone?.let { callback ->
                     pendingOnDone = null
-                    mainHandler.post(cb)
+                    mainHandler.post(callback)
                 }
             }
-            @Deprecated("deprecated in API 21")
-            override fun onError(utteranceId: String?) { pendingOnDone = null }
-            override fun onError(utteranceId: String?, errorCode: Int) { pendingOnDone = null }
+
+            @Deprecated("Deprecated in API 21")
+            override fun onError(utteranceId: String?) {
+                pendingOnDone = null
+            }
+
+            override fun onError(utteranceId: String?, errorCode: Int) {
+                pendingOnDone = null
+            }
         })
     }
 
@@ -41,29 +51,38 @@ class Speaker(context: Context) {
             !it.isNetworkConnectionRequired && it.locale.language == "en"
         } ?: emptyList()
 
-        fun maleScore(v: Voice): Int {
-            val name = v.name.lowercase(Locale.ROOT)
+        fun maleScore(voice: Voice): Int {
+            val name = voice.name.lowercase(Locale.ROOT)
+
             val male = listOf("male", "m-local", "en-us-x-iom", "en-gb-x-rjs")
                 .any { name.contains(it) }
+
             val female = listOf("female", "f-local", "sfg", "sfc")
                 .any { name.contains(it) }
+
             if (female) return -10000
-            val localeBonus = when (v.locale.country.uppercase(Locale.ROOT)) {
+
+            val localeBonus = when (voice.locale.country.uppercase(Locale.ROOT)) {
                 "IN" -> 300
                 "GB" -> 200
                 "US" -> 100
                 else -> 0
             }
-            return v.quality + localeBonus + if (male) 1000 else 0
+
+            return voice.quality + localeBonus + if (male) 1000 else 0
         }
 
         val best = voices.maxByOrNull { maleScore(it) }
+
         if (best != null) {
             tts.voice = best
-            android.util.Log.d("VECTOR", "Selected English voice: ${best.name}, quality=${best.quality}")
+            android.util.Log.d(
+                "VECTOR",
+                "Selected English voice: ${best.name}, quality=${best.quality}"
+            )
         } else {
             tts.language = Locale("en", "IN")
-            android.util.Log.d("VECTOR", "No offline English voice found; using en-IN default")
+            android.util.Log.d("VECTOR", "Using default English India voice")
         }
     }
 
@@ -72,17 +91,20 @@ class Speaker(context: Context) {
             onDone?.let { mainHandler.post(it) }
             return
         }
+
         pendingOnDone = onDone
         tts.speak(text, TextToSpeech.QUEUE_FLUSH, null, "vector-utterance")
     }
 
     fun stop() {
         pendingOnDone = null
-        tts.stop()
+        if (::tts.isInitialized) tts.stop()
     }
 
     fun shutdown() {
-        tts.stop()
-        tts.shutdown()
+        if (::tts.isInitialized) {
+            tts.stop()
+            tts.shutdown()
+        }
     }
 }
