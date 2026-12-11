@@ -41,7 +41,7 @@ import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.runtime.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -2213,7 +2213,7 @@ private fun lerpColor(a: Color, b: Color, t: Float): Color = Color(
  */
 @Composable
 private fun VECTORSplash(onComplete: () -> Unit) {
-    val alpha = androidx.compose.animation.core.remember { Animatable(1f) }
+    val alpha = androidx.compose.runtime.remember { Animatable(1f) }
     val view = androidx.compose.ui.platform.LocalView.current
     val activity = view.context as? android.app.Activity
 
