@@ -129,6 +129,9 @@ class AssistantBrain(context: Context, geminiApiKey: String, groqApiKey: String)
             return resultToReply(result) { reset(); Reply("Okay, never mind.") }
         }
 
+        // Learn personal facts before normal command routing.
+        memory.learnFromSpeech(userText)?.let { return Reply(it) }
+
         val lower = userText.lowercase()
 
         // 0a. DAILY BRIEFING: greeting + date + weather + today's calendar, in one go.
@@ -175,7 +178,16 @@ class AssistantBrain(context: Context, geminiApiKey: String, groqApiKey: String)
         //    like "Balaji" or "the Taylor Swift one" resolve to the right action, even if smart
         //    mode is off. Routine commands are handled above, so they never leave the device.
         val useCloud = smartMode || wasFollowUp
-        val ctx = history.toList()
+        // Include saved personal facts in the cloud assistant context.
+        val storedFacts = memory.all().entries.joinToString("; ") {
+            "${it.key}: ${it.value}"
+        }
+        val ctx = history.toList() + (if (storedFacts.isNotBlank()) {
+            listOf(
+                "Stored personal facts: $storedFacts" to
+                "These are facts the user previously asked me to remember. Use them when relevant."
+            )
+        } else emptyList())
         val intent: JSONObject? =
             (if (useCloud) groq.interpret(userText, ctx) ?: gemini.interpret(userText) else null)
                 ?: localBrain.route(userText)
