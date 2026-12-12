@@ -12,6 +12,7 @@ class Speaker(context: Context) {
 
     private val mainHandler = Handler(Looper.getMainLooper())
     private var pendingOnDone: (() -> Unit)? = null
+    private var activeUtteranceId: String? = null
     private var ready = false
     private lateinit var tts: TextToSpeech
 
@@ -29,21 +30,30 @@ class Speaker(context: Context) {
             override fun onStart(utteranceId: String?) {}
 
             override fun onDone(utteranceId: String?) {
-                pendingOnDone?.let { callback ->
-                    pendingOnDone = null
-                    mainHandler.post(callback)
-                }
+                finish(utteranceId)
             }
 
             @Deprecated("Deprecated in API 21")
             override fun onError(utteranceId: String?) {
-                pendingOnDone = null
+                finish(utteranceId)
             }
 
             override fun onError(utteranceId: String?, errorCode: Int) {
-                pendingOnDone = null
+                finish(utteranceId)
             }
         })
+    }
+
+    private fun finish(id: String?) {
+        if (id == null) return
+        mainHandler.post {
+            if (activeUtteranceId == id) {
+                activeUtteranceId = null
+                val callback = pendingOnDone
+                pendingOnDone = null
+                callback?.invoke()
+            }
+        }
     }
 
     private fun pickVoice() {
@@ -92,11 +102,14 @@ class Speaker(context: Context) {
             return
         }
 
+        val id = "vector-${System.nanoTime()}"
+        activeUtteranceId = id
         pendingOnDone = onDone
-        tts.speak(text, TextToSpeech.QUEUE_FLUSH, null, "vector-utterance")
+        tts.speak(text, TextToSpeech.QUEUE_FLUSH, null, id)
     }
 
     fun stop() {
+        activeUtteranceId = null
         pendingOnDone = null
         if (::tts.isInitialized) tts.stop()
     }

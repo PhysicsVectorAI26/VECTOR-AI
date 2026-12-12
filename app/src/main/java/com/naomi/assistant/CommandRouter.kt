@@ -91,8 +91,20 @@ class CommandRouter(private val context: Context) {
                 Regex("\\bcall\\b").containsMatchIn(input) ->
                 handleWhatsAppCall(extractCallTarget(input), video = false)
 
+            // Camera command
+        Regex("""\b(open|launch|start)\s+(the\s+)?camera(\s+app)?\b""")
+            .containsMatchIn(input) -> handleOpenCamera()
+
+        // --- app launching (must precede messaging so "open WhatsApp" opens the app) ---
+            Regex("\\bopen\\b").containsMatchIn(input) ->
+                handleOpenApp(extractAfter(input, "open"))
+            Regex("\\blaunch\\b").containsMatchIn(input) ->
+                handleOpenApp(extractAfter(input, "launch"))
+
             // --- messaging ---
-            Regex("\\b(message|text|whatsapp|dm)\\b").containsMatchIn(input) -> handleMessage(input)
+            Regex("\\b(message|text|dm)\\b").containsMatchIn(input) ||
+                ((input.contains("whatsapp") || input.contains("whats app")) &&
+                    Regex("\\bsend\\b").containsMatchIn(input)) -> handleMessage(input)
 
             // --- calendar ---
             input.contains("calendar") || input.contains("my schedule") ||
@@ -1029,20 +1041,56 @@ class CommandRouter(private val context: Context) {
         return Result.Handled(message)
     }
 
+    private fun handleOpenCamera(): Result {
+        val intent = Intent(MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        return try {
+            context.startActivity(intent)
+            Result.Handled("Opening Camera.")
+        } catch (_: Exception) {
+            try {
+                val fallback = Intent(MediaStore.ACTION_IMAGE_CAPTURE)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                context.startActivity(fallback)
+                Result.Handled("Opening Camera.")
+            } catch (e: Exception) {
+                Result.Handled("I couldn't open the camera: ${e.message}")
+            }
+        }
+    }
+
     private fun handleOpenApp(name: String): Result {
         if (name.isBlank()) return Result.NotHandled
         val pm = context.packageManager
-        // Best-effort: match an installed app whose label contains the spoken name.
+        val cleanName = name.trim().lowercase(Locale.ROOT)
+
+        if (cleanName.contains("whatsapp") || cleanName.contains("whats app")) {
+            val intent = pm.getLaunchIntentForPackage("com.whatsapp")
+                ?: return Result.Handled("WhatsApp isn't installed or available.")
+            return try {
+                context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                Result.Handled("Opening WhatsApp.")
+            } catch (e: Exception) {
+                Result.Handled("I couldn't open WhatsApp: ${e.message}")
+            }
+        }
+
         val match = pm.getInstalledApplications(0).firstOrNull { appInfo ->
-            pm.getApplicationLabel(appInfo).toString().lowercase(Locale.getDefault())
-                .contains(name)
-        } ?: return Result.Handled("I couldn't find an app called $name. Which app did you mean?")
+            pm.getApplicationLabel(appInfo).toString()
+                .lowercase(Locale.getDefault()).contains(cleanName)
+        } ?: return Result.Handled(
+            "I couldn't find an app called $name. Which app did you mean?"
+        )
 
         val launch = pm.getLaunchIntentForPackage(match.packageName)
             ?: return Result.Handled("I can't open $name.")
-        launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        context.startActivity(launch)
-        return Result.Handled("Opening ${pm.getApplicationLabel(match)}.")
+
+        return try {
+            context.startActivity(launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            Result.Handled("Opening ${pm.getApplicationLabel(match)}.")
+        } catch (e: Exception) {
+            Result.Handled("I couldn't open $name: ${e.message}")
+        }
     }
 
     private fun launch(intent: Intent, reply: String): Result = try {

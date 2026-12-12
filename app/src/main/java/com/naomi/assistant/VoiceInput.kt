@@ -27,6 +27,8 @@ class VoiceInput(context: Context) {
     private var onError: ((String) -> Unit)? = null
     private var triedFallback = false
     private var triedClientRetry = false
+    private var active = false
+    private var generation = 0
     private val handler = Handler(Looper.getMainLooper())
 
     /** Fires when the user actually starts talking — used to cut off VECTOR's TTS (barge-in). */
@@ -34,30 +36,46 @@ class VoiceInput(context: Context) {
 
     private val listener = object : RecognitionListener {
         override fun onResults(results: Bundle?) {
+            if (!active) return
+            active = false
             val text = results
                 ?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
-                ?.firstOrNull()
-                ?.trim()
-            if (text.isNullOrBlank()) onError?.invoke("I didn't catch that.")
-            else onResult?.invoke(text)
+                ?.firstOrNull()?.trim()
+            val resultCallback = onResult
+            val errorCallback = onError
+            onResult = null
+            onError = null
+            if (text.isNullOrBlank()) errorCallback?.invoke("I didn't catch that.")
+            else resultCallback?.invoke(text)
         }
 
         override fun onError(error: Int) {
-            // ERROR_CLIENT (5): mic not fully released yet — retry after a short pause.
+            if (!active) return
+            active = false
+            val token = generation
+
             if (error == SpeechRecognizer.ERROR_CLIENT && !triedClientRetry) {
                 triedClientRetry = true
                 recognizer?.cancel()
-                handler.postDelayed({ recognizer?.startListening(buildIntent(useIndianEnglish = true)) }, 350)
+                handler.postDelayed({
+                    if (generation == token) startRecognition(token, true)
+                }, 400)
                 return
             }
-            // If Indian English isn't installed (12/13), retry once in device default language.
+
             if (error in intArrayOf(12, 13) && !triedFallback) {
                 triedFallback = true
                 recognizer?.cancel()
-                recognizer?.startListening(buildIntent(useIndianEnglish = false))
+                handler.postDelayed({
+                    if (generation == token) startRecognition(token, false)
+                }, 250)
                 return
             }
-            onError?.invoke(describeError(error))
+
+            val callback = onError
+            onResult = null
+            onError = null
+            callback?.invoke(describeError(error))
         }
 
         override fun onReadyForSpeech(params: Bundle?) {}
@@ -93,22 +111,42 @@ class VoiceInput(context: Context) {
      * Start listening. [onResult] fires with the recognised text, [onError] with a message.
      * Both are called on the main thread.
      */
+    private fun startRecognition(token: Int, useIndianEnglish: Boolean) {
+        if (generation != token || recognizer == null) return
+        try {
+            active = true
+            recognizer.startListening(buildIntent(useIndianEnglish))
+        } catch (e: Exception) {
+            active = false
+            val callback = onError
+            onResult = null
+            onError = null
+            callback?.invoke("I couldn't start listening. Please try again.")
+            android.util.Log.e("VECTOR", "Speech start failed", e)
+        }
+    }
+
     fun listen(onResult: (String) -> Unit, onError: (String) -> Unit) {
         if (recognizer == null) {
             onError("Speech recognition isn't available on this device.")
             return
         }
+        generation++
+        val token = generation
+        active = false
         this.onResult = onResult
         this.onError = onError
         triedFallback = false
         triedClientRetry = false
-        // Reset any lingering state from the previous turn, then start fresh.
         recognizer.cancel()
-        recognizer.startListening(buildIntent(useIndianEnglish = true))
+        handler.postDelayed({
+            if (generation == token) startRecognition(token, true)
+        }, 300)
     }
 
-    /** Stop any in-flight recognition and drop callbacks so a late result can't fire after a reset. */
     fun cancel() {
+        generation++
+        active = false
         onResult = null
         onError = null
         recognizer?.cancel()
