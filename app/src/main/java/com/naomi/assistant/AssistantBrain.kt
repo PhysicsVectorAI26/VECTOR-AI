@@ -132,7 +132,14 @@ class AssistantBrain(context: Context, geminiApiKey: String, groqApiKey: String)
         // Learn personal facts before normal command routing.
         memory.learnFromSpeech(userText)?.let { return Reply(it) }
 
-        val lower = userText.lowercase()
+        val lower = userText.lowercase().trim()
+
+        // VECTOR identity: deterministic answer, independent of AI provider.
+        if (Regex("""\b(who (made|created|developed) you|who is your creator|who built you|who is your developer)\b""")
+            .containsMatchIn(lower)) {
+            return Reply("I was created by Sir Ankit. I am VECTOR, an independent personal AI project.")
+        }
+
 
         // 0a. DAILY BRIEFING: greeting + date + weather + today's calendar, in one go.
         if (Regex("\\b(good morning|morning briefing|brief me|briefing|start my day|how'?s my day|what'?s my day|the rundown|catch me up)\\b")
