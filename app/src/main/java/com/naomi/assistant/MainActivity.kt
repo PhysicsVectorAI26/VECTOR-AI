@@ -249,13 +249,62 @@ class MainActivity : ComponentActivity() {
             }
         }
 
-    private val cameraImageLauncher =
-        registerForActivityResult(ActivityResultContracts.TakePicturePreview()) { bitmap ->
-            if (bitmap != null) {
-                selectedImageBase64 = encodeImage(bitmap)
-                status = "Photo ready — ask VECTOR about it"
+    private val vectorCameraLauncher =
+        registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+            if (result.resultCode == RESULT_OK) {
+                val uriText = result.data?.getStringExtra(CameraActivity.RESULT_URI)
+                val uri = uriText?.let { Uri.parse(it) }
+
+                if (uri != null) lifecycleScope.launch {
+                    status = "Loading captured photo…"
+                    val encoded = withContext(Dispatchers.IO) {
+                        try {
+                            val bounds = BitmapFactory.Options().apply {
+                                inJustDecodeBounds = true
+                            }
+                            contentResolver.openInputStream(uri)?.use {
+                                BitmapFactory.decodeStream(it, null, bounds)
+                            }
+                            var sample = 1
+                            while (bounds.outWidth / sample > 1600 ||
+                                bounds.outHeight / sample > 1600
+                            ) sample *= 2
+
+                            val bitmap = contentResolver.openInputStream(uri)?.use {
+                                BitmapFactory.decodeStream(
+                                    it, null,
+                                    BitmapFactory.Options().apply { inSampleSize = sample }
+                                )
+                            }
+                            bitmap?.let { encodeImage(it) }
+                        } catch (_: Exception) {
+                            null
+                        }
+                    }
+                    selectedImageBase64 = encoded
+                    status = if (encoded != null) {
+                        "Photo saved to Gallery — ask VECTOR about it"
+                    } else {
+                        "Photo saved, but VECTOR couldn't load it for analysis"
+                    }
+                }
             }
         }
+
+    private fun launchVectorCamera(mode: String) {
+        val cameraIntent = Intent(this, CameraActivity::class.java).apply {
+            putExtra(CameraActivity.EXTRA_SELFIE, mode == "selfie")
+            putExtra(CameraActivity.EXTRA_AUTO_CAPTURE, mode != "preview")
+        }
+        vectorCameraLauncher.launch(cameraIntent)
+    }
+
+    private fun handleCameraIntent(source: Intent?) {
+        val mode = source?.getStringExtra("com.naomi.assistant.VECTOR_CAMERA_REQUEST")
+            ?: return
+        source.removeExtra("com.naomi.assistant.VECTOR_CAMERA_REQUEST")
+        launchVectorCamera(mode)
+    }
 
     private fun encodeImage(source: Bitmap): String {
         val scale = minOf(1f, 1280f / maxOf(source.width, source.height).toFloat())
@@ -423,7 +472,7 @@ class MainActivity : ComponentActivity() {
                         onDeleteFact  = { key -> deleteFact(key) },
                         onOpenSetup   = { openSetup(it) },
                         onPickImage = { galleryImageLauncher.launch("image/*") },
-                        onTakePhoto = { cameraImageLauncher.launch(null) },
+                        onTakePhoto = { launchVectorCamera("preview") },
                         onAskImage = { askAboutSelectedImage(it) },
                         hasImage = selectedImageBase64 != null,
                     )
@@ -435,6 +484,7 @@ class MainActivity : ComponentActivity() {
             }
         }
 
+        handleCameraIntent(intent)
         handleWakeIntent(intent)
     }
 
@@ -484,6 +534,7 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
+        handleCameraIntent(intent)
         handleWakeIntent(intent)
     }
 

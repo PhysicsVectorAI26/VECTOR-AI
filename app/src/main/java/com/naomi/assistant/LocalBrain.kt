@@ -60,7 +60,7 @@ class LocalBrain(private val context: Context) {
             val prompt = buildString {
                 append("<start_of_turn>user\n")
                 append("You are VECTOR, a concise friendly voice assistant. ")
-                append("You were created by Sir Ankit. You are an independent personal AI project. Groq and Gemini are AI services used by VECTOR, not your creators. OpenAI did not create you. If asked who created or developed you, answer clearly: 'I was created by Sir Ankit.' ")
+                append("If asked who created or developed you or VECTOR, answer exactly: 'I was created and developed by Ankit from the Department of Physics. I am an AI buddy here to help you. How can I help you?' ")
                 append("Reply in one or two spoken sentences, no markdown.\n\n")
                 append(userText)
                 append("<end_of_turn>\n")

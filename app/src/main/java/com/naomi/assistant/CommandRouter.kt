@@ -91,9 +91,15 @@ class CommandRouter(private val context: Context) {
                 Regex("\\bcall\\b").containsMatchIn(input) ->
                 handleWhatsAppCall(extractCallTarget(input), video = false)
 
-            // Camera command
-        Regex("""\b(open|launch|start)\s+(the\s+)?camera(\s+app)?\b""")
-            .containsMatchIn(input) -> handleOpenCamera()
+            // Camera commands: specific capture requests must precede generic camera opening.
+            input.contains("selfie") ->
+                handleOpenCamera("selfie")
+            Regex("""\b(take|click|capture|snap)\b.*\b(photo|picture|pic)\b""")
+                .containsMatchIn(input) ->
+                handleOpenCamera("photo")
+            Regex("""\b(open|launch|start)\s+(the\s+)?camera(\s+app)?\b""")
+                .containsMatchIn(input) ->
+                handleOpenCamera("preview")
 
         // --- app launching (must precede messaging so "open WhatsApp" opens the app) ---
             Regex("\\bopen\\b").containsMatchIn(input) ->
@@ -1041,21 +1047,26 @@ class CommandRouter(private val context: Context) {
         return Result.Handled(message)
     }
 
-    private fun handleOpenCamera(): Result {
-        val intent = Intent(MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA)
-            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    private fun handleOpenCamera(mode: String): Result {
+        val message = when (mode) {
+            "selfie" -> "Opening the front camera and taking your selfie."
+            "photo" -> "Opening the rear camera and taking your photo."
+            else -> "Opening the camera preview."
+        }
+
         return try {
-            context.startActivity(intent)
-            Result.Handled("Opening Camera.")
-        } catch (_: Exception) {
-            try {
-                val fallback = Intent(MediaStore.ACTION_IMAGE_CAPTURE)
-                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                context.startActivity(fallback)
-                Result.Handled("Opening Camera.")
-            } catch (e: Exception) {
-                Result.Handled("I couldn't open the camera: ${e.message}")
+            val intent = Intent(context, MainActivity::class.java).apply {
+                putExtra("com.naomi.assistant.VECTOR_CAMERA_REQUEST", mode)
+                addFlags(
+                    Intent.FLAG_ACTIVITY_NEW_TASK or
+                    Intent.FLAG_ACTIVITY_CLEAR_TOP or
+                    Intent.FLAG_ACTIVITY_SINGLE_TOP
+                )
             }
+            context.startActivity(intent)
+            Result.Handled(message)
+        } catch (e: Exception) {
+            Result.Handled("I couldn't open VECTOR camera: ${e.message}")
         }
     }
 

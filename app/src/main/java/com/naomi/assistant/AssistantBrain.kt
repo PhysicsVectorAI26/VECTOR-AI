@@ -135,9 +135,9 @@ class AssistantBrain(context: Context, geminiApiKey: String, groqApiKey: String)
         val lower = userText.lowercase().trim()
 
         // VECTOR identity: deterministic answer, independent of AI provider.
-        if (Regex("""\b(who (made|created|developed) you|who is your creator|who built you|who is your developer)\b""")
+        if (Regex("""\b(who (made|created|developed) (you|vector)|who is your creator|who built (you|vector)|who is your developer)\b""")
             .containsMatchIn(lower)) {
-            return Reply("I was created by Sir Ankit. I am VECTOR, an independent personal AI project.")
+            return Reply("I was created and developed by Ankit from the Department of Physics. I am an AI buddy here to help you. How can I help you?")
         }
 
 
