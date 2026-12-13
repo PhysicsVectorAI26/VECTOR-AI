@@ -38,14 +38,37 @@ jobs:
           fi
           printf 'GROQ_API_KEY=%s\n' "$GROQ_API_KEY" > local.properties
 
-      - name: Build VECTOR
+      - name: Prepare release keystore
+        env:
+          VECTOR_KEYSTORE_BASE64: ${{ secrets.VECTOR_KEYSTORE_BASE64 }}
+        run: |
+          test -n "$VECTOR_KEYSTORE_BASE64"
+          echo "$VECTOR_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/vector-release.jks"
+          test -s "$RUNNER_TEMP/vector-release.jks"
+
+      - name: Build VECTOR APKs
+        env:
+          VECTOR_KEYSTORE_PATH: ${{ runner.temp }}/vector-release.jks
+          VECTOR_KEYSTORE_PASSWORD: ${{ secrets.VECTOR_KEYSTORE_PASSWORD }}
+          VECTOR_KEY_ALIAS: ${{ secrets.VECTOR_KEY_ALIAS }}
+          VECTOR_KEY_PASSWORD: ${{ secrets.VECTOR_KEY_PASSWORD }}
         run: |
           chmod +x gradlew
-          ./gradlew --no-daemon assembleDebug
+          test -n "$VECTOR_KEYSTORE_PASSWORD"
+          test -n "$VECTOR_KEY_ALIAS"
+          test -n "$VECTOR_KEY_PASSWORD"
+          ./gradlew --no-daemon assembleDebug assembleRelease
 
-      - name: Upload APK
+      - name: Upload Debug APK
         uses: actions/upload-artifact@v4
         with:
           name: VECTOR-debug-APK
           path: app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+
+      - name: Upload Signed Release APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: VECTOR-release-APK
+          path: app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error

@@ -32,8 +32,18 @@ android {
         buildConfigField("String", "GROQ_API_KEY", "\"${localProps.getProperty("GROQ_API_KEY", "")}\"")
     }
 
+    signingConfigs {
+        create("release") {
+            storeFile = System.getenv("VECTOR_KEYSTORE_PATH")?.let { file(it) }
+            storePassword = System.getenv("VECTOR_KEYSTORE_PASSWORD")
+            keyAlias = System.getenv("VECTOR_KEY_ALIAS")
+            keyPassword = System.getenv("VECTOR_KEY_PASSWORD")
+        }
+    }
+
     buildTypes {
         release {
+            signingConfig = signingConfigs.getByName("release")
             optimization {
                 enable = false
             }
