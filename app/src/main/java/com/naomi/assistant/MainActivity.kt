@@ -164,7 +164,7 @@ class MainActivity : ComponentActivity() {
     enum class Mood { IDLE, LISTENING, THINKING, SPEAKING }
 
     /** The visible page. Everything but HOME has a back arrow. */
-    enum class Screen { HOME, FACTS, ADD_FACT, SETTINGS }
+    enum class Screen { HOME, CHAT, FACTS, ADD_FACT, SETTINGS }
 
     private lateinit var voice: VoiceInput
     private lateinit var speaker: Speaker
@@ -172,13 +172,15 @@ class MainActivity : ComponentActivity() {
 
     private var status by mutableStateOf("Tap the orb or say \"VECTOR\"")
     private var transcript by mutableStateOf("")
+    private var chatTranscript by mutableStateOf("")
     private var wakeEnabled by mutableStateOf(false)
     private var showSplash by mutableStateOf(false) // set in onCreate based on launch type
     private var voiceTrained by mutableStateOf(false)
     private var mood by mutableStateOf(Mood.IDLE)
     private var smartMode by mutableStateOf(false)
     private var factMode by mutableStateOf(false)
-    private var turnJob: Job? = null // the in-flight assistant turn, so we can cancel on reset
+    private var turnJob: Job? = null
+    private var chatJob: Job? = null // the in-flight assistant turn, so we can cancel on reset
 
     // Power button (screen off) mid-interaction → stop everything and reset to idle.
     private val screenOffReceiver = object : BroadcastReceiver() {
@@ -319,6 +321,32 @@ class MainActivity : ComponentActivity() {
         return Base64.encodeToString(output.toByteArray(), Base64.NO_WRAP)
     }
 
+    private fun sendChatMessage(text: String) {
+        val message = text.trim()
+        if (message.isEmpty()) return
+
+        chatTranscript = if (chatTranscript.isBlank()) {
+            "You: $message"
+        } else {
+            "$chatTranscript\n\nYou: $message"
+        }
+
+        chatJob?.cancel()
+        chatJob = lifecycleScope.launch {
+            status = "VECTOR is thinking…"
+            try {
+                val answer = brain.chat(message)
+                chatTranscript += "\n\nVECTOR: $answer"
+                status = "Chat ready"
+            } catch (e: Exception) {
+                android.util.Log.e("VECTOR", "Groq chat failed", e)
+                chatTranscript +=
+                    "\n\nVECTOR: I couldn't connect. Please try again."
+                status = "Chat connection failed"
+            }
+        }
+    }
+
     private fun askAboutSelectedImage(prompt: String) {
         val image = selectedImageBase64
         if (image == null) {
@@ -429,7 +457,7 @@ class MainActivity : ComponentActivity() {
             }
             when (screen) {
                 Screen.ADD_FACT -> screen = Screen.FACTS
-                Screen.FACTS, Screen.SETTINGS -> screen = Screen.HOME
+                Screen.CHAT, Screen.FACTS, Screen.SETTINGS -> screen = Screen.HOME
                 Screen.HOME -> {
                     isEnabled = false
                     onBackPressedDispatcher.onBackPressed()
@@ -451,6 +479,8 @@ class MainActivity : ComponentActivity() {
                         mood          = mood,
                         status        = status,
                         transcript    = transcript,
+                        chatTranscript = chatTranscript,
+                        onSendChat = { sendChatMessage(it) },
                         wakeEnabled   = wakeEnabled,
                         smartMode     = smartMode,
                         voiceTrained  = voiceTrained,
@@ -1143,6 +1173,8 @@ private fun VECTORApp(
     mood: MainActivity.Mood,
     status: String,
     transcript: String,
+    chatTranscript: String,
+    onSendChat: (String) -> Unit,
     wakeEnabled: Boolean,
     smartMode: Boolean,
     voiceTrained: Boolean,
@@ -1190,6 +1222,11 @@ private fun VECTORApp(
                     onTakePhoto = onTakePhoto,
                     onAskImage = onAskImage,
                     hasImage = hasImage
+                )
+                MainActivity.Screen.CHAT -> ChatScreen(
+                    transcript = chatTranscript,
+                    onSend = onSendChat,
+                    onNavigate = onNavigate,
                 )
                 MainActivity.Screen.FACTS -> FactsScreen(
                     facts = facts,
@@ -1375,6 +1412,82 @@ private fun HomeScreen(
     }
 }
 
+
+@Composable
+private fun ChatScreen(
+    transcript: String,
+    onSend: (String) -> Unit,
+    onNavigate: (MainActivity.Screen) -> Unit,
+) {
+    var draft by remember { mutableStateOf("") }
+
+    Column(
+        Modifier.fillMaxSize()
+            .windowInsetsPadding(WindowInsets.statusBars)
+    ) {
+        Row(
+            Modifier.fillMaxWidth().padding(20.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                "VECTOR CHAT",
+                fontFamily = SpaceGrotesk,
+                fontWeight = FontWeight.Bold,
+                fontSize = 21.sp,
+                color = PrimaryViolet
+            )
+            Spacer(Modifier.weight(1f))
+            Text("GROQ AI", color = CyanAccent, fontSize = 12.sp)
+        }
+
+        Box(
+            Modifier.weight(1f).fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 18.dp, vertical = 12.dp)
+        ) {
+            Text(
+                transcript.ifBlank {
+                    "Hello! I'm VECTOR. Ask me anything."
+                },
+                color = OnSurface,
+                fontSize = 15.sp,
+                lineHeight = 23.sp
+            )
+        }
+
+        Column(
+            Modifier.fillMaxWidth().imePadding()
+                .padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            OutlinedTextField(
+                value = draft,
+                onValueChange = { draft = it },
+                modifier = Modifier.fillMaxWidth(),
+                label = { Text("Message VECTOR…") },
+                maxLines = 4
+            )
+            ImageActionChip(
+                "Send message",
+                {
+                    val message = draft.trim()
+                    if (message.isNotEmpty()) {
+                        onSend(message)
+                        draft = ""
+                    }
+                },
+                Modifier.fillMaxWidth(),
+                enabled = draft.isNotBlank()
+            )
+        }
+
+        VECTORBottomBar(
+            current = MainActivity.Screen.CHAT,
+            factCount = 0,
+            onNavigate = onNavigate
+        )
+    }
+}
 
 @Composable
 private fun ImageActionChip(
@@ -2090,6 +2203,12 @@ private fun VECTORBottomBar(
             icon = Icons.Outlined.Home, label = "Home",
             selected = current == MainActivity.Screen.HOME,
             onClick = { onNavigate(MainActivity.Screen.HOME) }
+        )
+        BottomNavItem(
+            icon = Icons.Outlined.AutoAwesome,
+            label = "Chat",
+            selected = current == MainActivity.Screen.CHAT,
+            onClick = { onNavigate(MainActivity.Screen.CHAT) }
         )
         BottomNavItem(
             icon = Icons.Outlined.Bookmark,

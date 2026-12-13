@@ -35,6 +35,16 @@ class AssistantBrain(context: Context, geminiApiKey: String, groqApiKey: String)
 
     // Rolling conversation memory (user, naomi) so follow-up answers resolve in context.
     private val history = ArrayDeque<Pair<String, String>>()
+    private val chatHistory = ArrayDeque<Pair<String, String>>()
+
+    /** Chat-only Groq route. Never executes phone commands. */
+    suspend fun chat(userText: String): String {
+        val answer = groq.ask(userText, chatHistory.toList())
+        chatHistory.addLast(userText to answer)
+        while (chatHistory.size > maxHistory) chatHistory.removeFirst()
+        return answer
+    }
+
     private val maxHistory = 6
     private val historyPrefs = context.applicationContext
         .getSharedPreferences("vector_conversation", android.content.Context.MODE_PRIVATE)
