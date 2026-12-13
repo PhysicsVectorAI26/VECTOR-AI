@@ -46,6 +46,18 @@ jobs:
           echo "$VECTOR_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/vector-release.jks"
           test -s "$RUNNER_TEMP/vector-release.jks"
 
+      - name: Verify release signing credentials
+        env:
+          VECTOR_KEYSTORE_PASSWORD: ${{ secrets.VECTOR_KEYSTORE_PASSWORD }}
+          VECTOR_KEY_PASSWORD: ${{ secrets.VECTOR_KEY_PASSWORD }}
+          VECTOR_KEY_ALIAS: ${{ secrets.VECTOR_KEY_ALIAS }}
+        run: |
+          set -euo pipefail
+          keytool -list -storetype JKS -keystore "$RUNNER_TEMP/vector-release.jks" -storepass:env VECTOR_KEYSTORE_PASSWORD -alias "$VECTOR_KEY_ALIAS"
+          keytool -certreq -alias "$VECTOR_KEY_ALIAS" -keystore "$RUNNER_TEMP/vector-release.jks" -storetype JKS -storepass:env VECTOR_KEYSTORE_PASSWORD -keypass:env VECTOR_KEY_PASSWORD -file "$RUNNER_TEMP/vector-test.csr"
+          rm -f "$RUNNER_TEMP/vector-test.csr"
+          echo "RELEASE SIGNING CREDENTIALS VERIFIED"
+
       - name: Build VECTOR APKs
         env:
           VECTOR_KEYSTORE_PATH: ${{ runner.temp }}/vector-release.jks
