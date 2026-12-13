@@ -1306,102 +1306,200 @@ private fun HomeScreen(
     onAskImage: (String) -> Unit,
     hasImage: Boolean,
 ) {
+    val context = androidx.compose.ui.platform.LocalContext.current
     val isRecording = status.startsWith("Recording")
+    var quickAsk by remember { mutableStateOf("") }
 
     Column(
         Modifier
             .fillMaxSize()
-            .windowInsetsPadding(WindowInsets.statusBars),
+            .background(Color(0xFF050508))
+            .windowInsetsPadding(WindowInsets.statusBars)
+            .windowInsetsPadding(WindowInsets.navigationBars),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        // Top bar
         Row(
             Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 20.dp, vertical = 10.dp),
-            verticalAlignment = Alignment.CenterVertically
+                .padding(horizontal = 20.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
         ) {
-            LogoBadge()
-            Spacer(Modifier.weight(1f))
+            IconButton(
+                onClick = { onNavigate(MainActivity.Screen.FACTS) },
+                modifier = Modifier
+                    .size(40.dp)
+                    .clip(CircleShape)
+                    .background(Color.White.copy(alpha = 0.03f))
+                    .border(1.dp, Color.White.copy(alpha = 0.08f), CircleShape)
+            ) {
+                Icon(Icons.Outlined.Layers, contentDescription = "Memory", tint = Color(0xFFF4F6FB), modifier = Modifier.size(18.dp))
+            }
+
             Text(
                 "VECTOR",
                 fontFamily = SpaceGrotesk,
-                fontWeight = FontWeight.Bold,
-                fontSize = 22.sp,
-                letterSpacing = 4.sp,
-                style = androidx.compose.ui.text.TextStyle(
-                    brush = Brush.linearGradient(listOf(PrimaryViolet, CyanAccent))
-                )
+                fontWeight = FontWeight.Medium,
+                fontSize = 18.sp,
+                letterSpacing = 5.sp,
+                color = Color(0xFFF4F6FB)
             )
-            Spacer(Modifier.weight(1f))
-            IconButton(onClick = { onNavigate(MainActivity.Screen.SETTINGS) }) {
-                Icon(Icons.Outlined.Settings, contentDescription = "Settings", tint = OnSurfaceVariant)
+
+            IconButton(
+                onClick = { onNavigate(MainActivity.Screen.SETTINGS) },
+                modifier = Modifier
+                    .size(40.dp)
+                    .clip(CircleShape)
+                    .background(Color.White.copy(alpha = 0.03f))
+                    .border(1.dp, Color.White.copy(alpha = 0.08f), CircleShape)
+            ) {
+                Icon(Icons.Outlined.Settings, contentDescription = "Settings", tint = Color(0xFFF4F6FB), modifier = Modifier.size(18.dp))
             }
         }
 
         Column(
             Modifier
                 .weight(1f)
+                .fillMaxWidth()
                 .padding(horizontal = 20.dp)
                 .verticalScroll(rememberScrollState()),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(20.dp)
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Spacer(Modifier.height(8.dp))
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                VECTOROrb(mood = mood, isRecording = isRecording, onTap = onOrbTap)
-                Spacer(Modifier.height(16.dp))
+            VECTOROrb(mood = mood, isRecording = isRecording, onTap = onOrbTap)
+
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
                 Text(
-                    status.uppercase(),
+                    "Hello ",
                     fontFamily = SpaceGrotesk,
-                    fontWeight = FontWeight.Medium,
-                    fontSize = 12.sp,
-                    letterSpacing = 1.5.sp,
-                    color = when {
-                        isRecording                          -> RecordingRed
-                        mood == MainActivity.Mood.LISTENING -> CyanAccent
-                        mood == MainActivity.Mood.THINKING  -> PrimaryViolet
-                        mood == MainActivity.Mood.SPEAKING  -> MagentaAccent
-                        else                                -> OnSurfaceVariant.copy(alpha = 0.7f)
-                    },
-                    textAlign = TextAlign.Center,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 24.sp,
+                    color = Color(0xFFF4F6FB)
+                )
+                Text(
+                    "Buddy",
+                    fontFamily = SpaceGrotesk,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 24.sp,
+                    color = Color(0xFFA855F7)
                 )
             }
-            TranscriptCard(transcript = transcript)
 
-            var imageQuestion by remember { mutableStateOf("Describe this image") }
             Text(
-                if (hasImage) "IMAGE READY" else "ASK VECTOR ABOUT A PHOTO",
-                fontFamily = SpaceGrotesk,
-                fontWeight = FontWeight.SemiBold,
-                fontSize = 11.sp,
-                letterSpacing = 1.4.sp,
-                color = CyanAccent
+                if (status.isNotBlank()) status else "How can I help you today?",
+                fontFamily = InterFamily,
+                fontSize = 13.sp,
+                color = Color(0xFF8B90A5),
+                textAlign = TextAlign.Center,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
             )
+
             Row(
                 Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                ImageActionChip("Camera", onTakePhoto, Modifier.weight(1f))
-                ImageActionChip("Gallery", onPickImage, Modifier.weight(1f))
+                MinimalFeatureTile(
+                    title = "Ask / Search",
+                    icon = Icons.Outlined.AutoAwesome,
+                    accent = Color(0xFF38BDF8),
+                    modifier = Modifier.weight(1f),
+                    onClick = { onNavigate(MainActivity.Screen.CHAT) }
+                )
+                MinimalFeatureTile(
+                    title = "Upload Photo",
+                    icon = Icons.Outlined.Layers,
+                    accent = Color(0xFFA855F7),
+                    modifier = Modifier.weight(1f),
+                    onClick = onPickImage
+                )
             }
-            OutlinedTextField(
-                value = imageQuestion,
-                onValueChange = { imageQuestion = it },
-                modifier = Modifier.fillMaxWidth(),
-                label = { Text("What should VECTOR look for?") },
-                singleLine = true
-            )
-            ImageActionChip(
-                "Analyze image",
-                { onAskImage(imageQuestion) },
-                Modifier.fillMaxWidth(),
-                enabled = hasImage
-            )
 
-            Spacer(Modifier.height(4.dp))
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                MinimalFeatureTile(
+                    title = "Take Photo",
+                    icon = Icons.Outlined.GraphicEq,
+                    accent = Color(0xFF818CF8),
+                    modifier = Modifier.weight(1f),
+                    onClick = onTakePhoto
+                )
+                MinimalFeatureTile(
+                    title = "Call Vector",
+                    icon = Icons.Outlined.RecordVoiceOver,
+                    accent = Color(0xFF34D399),
+                    modifier = Modifier.weight(1f),
+                    onClick = onOrbTap
+                )
+            }
+
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(Color.White.copy(alpha = 0.03f))
+                    .border(1.dp, Color.White.copy(alpha = 0.08f), RoundedCornerShape(14.dp))
+                    .clickable {
+                        if (transcript.isNotBlank()) {
+                            val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+                            cm.setPrimaryClip(android.content.ClipData.newPlainText("VECTOR", transcript))
+                            android.widget.Toast.makeText(context, "Copied from chat", android.widget.Toast.LENGTH_SHORT).show()
+                        } else {
+                            onNavigate(MainActivity.Screen.CHAT)
+                        }
+                    }
+                    .padding(horizontal = 14.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.Center
+            ) {
+                Icon(
+                    Icons.Outlined.Bookmark,
+                    contentDescription = null,
+                    tint = Color(0xFFA855F7),
+                    modifier = Modifier.size(16.dp)
+                )
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    if (transcript.isNotBlank()) "Copy from Chat" else "Recent Chat & Copy",
+                    fontFamily = InterFamily,
+                    fontWeight = FontWeight.Medium,
+                    fontSize = 13.sp,
+                    color = Color(0xFFF4F6FB)
+                )
+            }
+
+            if (transcript.isNotBlank()) {
+                TranscriptCard(transcript = transcript)
+            }
+
+            if (hasImage) {
+                OutlinedTextField(
+                    value = quickAsk,
+                    onValueChange = { quickAsk = it },
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true,
+                    placeholder = { Text("Ask about this photo...", color = Color(0xFF8B90A5)) },
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedBorderColor = Color(0xFF38BDF8),
+                        unfocusedBorderColor = Color.White.copy(alpha = 0.1f),
+                        focusedTextColor = Color(0xFFF4F6FB),
+                        unfocusedTextColor = Color(0xFFF4F6FB)
+                    )
+                )
+                ImageActionChip(
+                    "Solve from Photo",
+                    { onAskImage(quickAsk.ifBlank { "Solve this problem step by step." }) },
+                    modifier = Modifier.fillMaxWidth(),
+                    enabled = true
+                )
+            }
+
+            Spacer(Modifier.height(6.dp))
         }
 
         VECTORBottomBar(
@@ -1412,1048 +1510,36 @@ private fun HomeScreen(
     }
 }
 
-
 @Composable
-private fun ChatScreen(
-    transcript: String,
-    onSend: (String) -> Unit,
-    onNavigate: (MainActivity.Screen) -> Unit,
-) {
-    var draft by remember { mutableStateOf("") }
-
-    Column(
-        Modifier.fillMaxSize()
-            .windowInsetsPadding(WindowInsets.statusBars)
-    ) {
-        Row(
-            Modifier.fillMaxWidth().padding(20.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(
-                "VECTOR CHAT",
-                fontFamily = SpaceGrotesk,
-                fontWeight = FontWeight.Bold,
-                fontSize = 21.sp,
-                color = PrimaryViolet
-            )
-            Spacer(Modifier.weight(1f))
-            Text("GROQ AI", color = CyanAccent, fontSize = 12.sp)
-        }
-
-        Box(
-            Modifier.weight(1f).fillMaxWidth()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 18.dp, vertical = 12.dp)
-        ) {
-            Text(
-                transcript.ifBlank {
-                    "Hello! I'm VECTOR. Ask me anything."
-                },
-                color = OnSurface,
-                fontSize = 15.sp,
-                lineHeight = 23.sp
-            )
-        }
-
-        Column(
-            Modifier.fillMaxWidth().imePadding()
-                .padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            OutlinedTextField(
-                value = draft,
-                onValueChange = { draft = it },
-                modifier = Modifier.fillMaxWidth(),
-                label = { Text("Message VECTOR…") },
-                maxLines = 4
-            )
-            ImageActionChip(
-                "Send message",
-                {
-                    val message = draft.trim()
-                    if (message.isNotEmpty()) {
-                        onSend(message)
-                        draft = ""
-                    }
-                },
-                Modifier.fillMaxWidth(),
-                enabled = draft.isNotBlank()
-            )
-        }
-
-        VECTORBottomBar(
-            current = MainActivity.Screen.CHAT,
-            factCount = 0,
-            onNavigate = onNavigate
-        )
-    }
-}
-
-@Composable
-private fun ImageActionChip(
-    label: String,
-    onClick: () -> Unit,
+private fun MinimalFeatureTile(
+    title: String,
+    icon: ImageVector,
+    accent: Color,
     modifier: Modifier = Modifier,
-    enabled: Boolean = true
+    onClick: () -> Unit,
 ) {
-    Box(
+    Column(
         modifier
-            .clip(RoundedCornerShape(14.dp))
-            .background(if (enabled) PrimaryViolet.copy(alpha = 0.18f) else GlassFill)
-            .border(1.dp, GlassBorder, RoundedCornerShape(14.dp))
-            .clickable(enabled = enabled, onClick = onClick)
-            .padding(horizontal = 14.dp, vertical = 13.dp),
-        contentAlignment = Alignment.Center
+            .height(74.dp)
+            .clip(RoundedCornerShape(16.dp))
+            .background(Color.White.copy(alpha = 0.03f))
+            .border(1.dp, Color.White.copy(alpha = 0.08f), RoundedCornerShape(16.dp))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 14.dp, vertical = 10.dp),
+        verticalArrangement = Arrangement.SpaceBetween
     ) {
-        Text(
-            label,
-            fontFamily = SpaceGrotesk,
-            fontWeight = FontWeight.SemiBold,
-            fontSize = 13.sp,
-            color = if (enabled) OnSurface else OnSurfaceVariant.copy(alpha = 0.45f)
-        )
-    }
-}
-
-// ── FACTS ─────────────────────────────────────────────────────────────────────
-@Composable
-private fun FactsScreen(
-    facts: Map<String, String>,
-    onBack: () -> Unit,
-    onAdd: () -> Unit,
-    onUpdate: (String, String, String) -> Unit,
-    onDelete: (String) -> Unit,
-    onNavigate: (MainActivity.Screen) -> Unit,
-) {
-    Column(
-        Modifier
-            .fillMaxSize()
-            .windowInsetsPadding(WindowInsets.statusBars),
-    ) {
-        ScreenTopBar(title = "What VECTOR Remembers", onBack = onBack)
-
-        Column(
-            Modifier
-                .weight(1f)
-                .padding(horizontal = 20.dp)
-                .verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            Spacer(Modifier.height(4.dp))
-
-            // Add button
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(16.dp))
-                    .background(
-                        Brush.linearGradient(
-                            listOf(PrimaryViolet.copy(alpha = 0.22f), CyanAccent.copy(alpha = 0.18f))
-                        )
-                    )
-                    .border(1.dp, GlassBorder, RoundedCornerShape(16.dp))
-                    .clickable(
-                        interactionSource = remember { MutableInteractionSource() },
-                        indication = null, onClick = onAdd
-                    )
-                    .padding(horizontal = 18.dp, vertical = 16.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                Icon(Icons.Outlined.Add, contentDescription = null, tint = OnSurface, modifier = Modifier.size(20.dp))
-                Text(
-                    "Add a fact",
-                    fontFamily = SpaceGrotesk, fontWeight = FontWeight.SemiBold,
-                    fontSize = 15.sp, color = OnSurface
-                )
-            }
-
-            if (facts.isEmpty()) {
-                Column(
-                    Modifier.fillMaxWidth().padding(top = 48.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    Text("🧠", fontSize = 40.sp)
-                    Spacer(Modifier.height(12.dp))
-                    Text(
-                        "Nothing remembered yet",
-                        fontFamily = SpaceGrotesk, fontWeight = FontWeight.SemiBold,
-                        fontSize = 16.sp, color = OnSurface
-                    )
-                    Spacer(Modifier.height(6.dp))
-                    Text(
-                        "Teach VECTOR things like \"mom → Amma\" or \"home → HSR Layout\" so she understands you.",
-                        fontFamily = InterFamily, fontSize = 13.sp,
-                        color = OnSurfaceVariant.copy(alpha = 0.6f), textAlign = TextAlign.Center
-                    )
-                }
-            } else {
-                facts.forEach { (key, value) ->
-                    FactCard(
-                        factKey = key, factValue = value,
-                        onSave = { k, v -> onUpdate(key, k, v) },
-                        onDelete = { onDelete(key) }
-                    )
-                }
-            }
-            Spacer(Modifier.height(12.dp))
-        }
-
-        VECTORBottomBar(
-            current = MainActivity.Screen.FACTS,
-            factCount = facts.size,
-            onNavigate = onNavigate
-        )
-    }
-}
-
-/** A single fact shown as a card that flips into an inline editor when tapped. */
-@Composable
-private fun FactCard(
-    factKey: String,
-    factValue: String,
-    onSave: (String, String) -> Unit,
-    onDelete: () -> Unit,
-) {
-    var editing by remember(factKey, factValue) { mutableStateOf(false) }
-    var keyText by remember(factKey) { mutableStateOf(factKey) }
-    var valueText by remember(factValue) { mutableStateOf(factValue) }
-
-    Column(
-        Modifier
-            .fillMaxWidth()
-            .background(GlassFill, RoundedCornerShape(16.dp))
-            .border(1.dp, GlassBorder, RoundedCornerShape(16.dp))
-            .padding(16.dp)
-    ) {
-        if (!editing) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    Text(
-                        factKey.uppercase(),
-                        fontFamily = SpaceGrotesk, fontWeight = FontWeight.Medium,
-                        fontSize = 11.sp, letterSpacing = 1.sp, color = CyanAccent
-                    )
-                    Spacer(Modifier.height(3.dp))
-                    Text(
-                        factValue,
-                        fontFamily = InterFamily, fontSize = 16.sp, color = OnSurface
-                    )
-                }
-                IconButton(onClick = { editing = true }) {
-                    Icon(Icons.Outlined.Edit, contentDescription = "Edit", tint = OnSurfaceVariant, modifier = Modifier.size(20.dp))
-                }
-                IconButton(onClick = onDelete) {
-                    Icon(Icons.Outlined.Delete, contentDescription = "Delete", tint = RecordingRed.copy(alpha = 0.8f), modifier = Modifier.size(20.dp))
-                }
-            }
-        } else {
-            VECTORTextField(value = keyText, onValueChange = { keyText = it }, label = "Name (e.g. mom)")
-            Spacer(Modifier.height(10.dp))
-            VECTORTextField(value = valueText, onValueChange = { valueText = it }, label = "Value (e.g. Amma)")
-            Spacer(Modifier.height(12.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                PillButton(
-                    text = "Save", icon = Icons.Outlined.Check, accent = SuccessGreen,
-                    modifier = Modifier.weight(1f),
-                    enabled = keyText.isNotBlank() && valueText.isNotBlank()
-                ) { onSave(keyText, valueText); editing = false }
-                PillButton(
-                    text = "Cancel", icon = Icons.Outlined.Close, accent = OutlineColor,
-                    modifier = Modifier.weight(1f), filled = false
-                ) { keyText = factKey; valueText = factValue; editing = false }
-            }
-        }
-    }
-}
-
-// ── ADD FACT ────────────────────────────────────────────────────────────────
-@Composable
-private fun AddFactScreen(
-    factMode: Boolean,
-    onBack: () -> Unit,
-    onSave: (String, String) -> Unit,
-    onVoiceFact: () -> Unit,
-) {
-    var keyText by remember { mutableStateOf("") }
-    var valueText by remember { mutableStateOf("") }
-
-    Column(
-        Modifier
-            .fillMaxSize()
-            .windowInsetsPadding(WindowInsets.statusBars)
-            .imePadding(),
-    ) {
-        ScreenTopBar(title = "Add a Fact", onBack = onBack)
-
-        Column(
-            Modifier
-                .weight(1f)
-                .padding(horizontal = 20.dp)
-                .verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
-        ) {
-            Spacer(Modifier.height(8.dp))
-            Text(
-                "Teach VECTOR something to remember. Use a short name and what it maps to.",
-                fontFamily = InterFamily, fontSize = 14.sp,
-                color = OnSurfaceVariant.copy(alpha = 0.7f)
-            )
-
-            VECTORTextField(value = keyText, onValueChange = { keyText = it }, label = "Name — e.g. mom, home, music app")
-            VECTORTextField(value = valueText, onValueChange = { valueText = it }, label = "Value — e.g. Amma, HSR Layout, Wynk")
-
-            PillButton(
-                text = "Save fact", icon = Icons.Outlined.Check, accent = PrimaryViolet,
-                modifier = Modifier.fillMaxWidth(),
-                enabled = keyText.isNotBlank() && valueText.isNotBlank()
-            ) { onSave(keyText, valueText) }
-
-            // Divider "or"
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.weight(1f).height(1.dp).background(GlassBorder))
-                Text("  OR  ", fontFamily = SpaceGrotesk, fontSize = 11.sp, color = OnSurfaceVariant.copy(alpha = 0.5f))
-                Box(Modifier.weight(1f).height(1.dp).background(GlassBorder))
-            }
-
-            PillButton(
-                text = if (factMode) "Listening…" else "Say it out loud",
-                icon = Icons.Outlined.Mic,
-                accent = CyanAccent,
-                modifier = Modifier.fillMaxWidth(),
-                filled = false
-            ) { onVoiceFact() }
-            Text(
-                "Tip: say \"my mom is Amma\" and VECTOR will store it for you.",
-                fontFamily = InterFamily, fontSize = 12.sp,
-                color = OnSurfaceVariant.copy(alpha = 0.5f)
-            )
-        }
-    }
-}
-
-// ── SETTINGS ────────────────────────────────────────────────────────────────
-@Composable
-private fun SettingsScreen(
-    wakeEnabled: Boolean,
-    smartMode: Boolean,
-    voiceTrained: Boolean,
-    setup: MainActivity.SetupStatus,
-    voiceThreshold: Float,
-    lastSim: Float,
-    lastSimAt: Long,
-    onThresholdChange: (Float) -> Unit,
-    onBack: () -> Unit,
-    onWakeToggle: () -> Unit,
-    onSmartToggle: (Boolean) -> Unit,
-    onTrain: () -> Unit,
-    onOpenSetup: (MainActivity.Setup) -> Unit,
-    onNavigate: (MainActivity.Screen) -> Unit,
-) {
-    Column(
-        Modifier
-            .fillMaxSize()
-            .windowInsetsPadding(WindowInsets.statusBars),
-    ) {
-        ScreenTopBar(title = "Settings", onBack = onBack)
-
-        Column(
-            Modifier
-                .weight(1f)
-                .padding(horizontal = 20.dp)
-                .verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            Spacer(Modifier.height(4.dp))
-
-            SectionLabel("Voice")
-            SettingToggleRow(
-                title = "Hey VECTOR",
-                subtitle = "Always-listening wake word",
-                icon = Icons.Outlined.MicNone,
-                accent = CyanAccent,
-                checked = wakeEnabled,
-                onToggle = { onWakeToggle() }
-            )
-            SettingToggleRow(
-                title = "Smart Mode",
-                subtitle = "Use the cloud for hard questions",
-                icon = Icons.Outlined.AutoAwesome,
-                accent = MagentaAccent,
-                checked = smartMode,
-                onToggle = { onSmartToggle(!smartMode) }
-            )
-            SettingActionRow(
-                title = if (voiceTrained) "Re-train my voice" else "Train my voice",
-                subtitle = if (voiceTrained) "Voice fingerprint saved" else "So only you can wake VECTOR",
-                icon = Icons.Outlined.RecordVoiceOver,
-                accent = PrimaryViolet,
-                done = voiceTrained,
-                onClick = onTrain
-            )
-            VoiceMatchCard(
-                threshold = voiceThreshold,
-                lastSim = lastSim,
-                lastSimAt = lastSimAt,
-                onThresholdChange = onThresholdChange
-            )
-
-            Spacer(Modifier.height(8.dp))
-            SectionLabel("Setup — permissions VECTOR needs")
-            SetupRow(
-                title = "Microphone",
-                subtitle = "Required to hear you",
-                icon = Icons.Outlined.Mic,
-                granted = setup.mic,
-                onClick = { onOpenSetup(MainActivity.Setup.MIC) }
-            )
-            SetupRow(
-                title = "App control",
-                subtitle = "Accessibility — lets VECTOR tap & type in apps",
-                icon = Icons.Outlined.Accessibility,
-                granted = setup.accessibility,
-                onClick = { onOpenSetup(MainActivity.Setup.ACCESSIBILITY) }
-            )
-            SetupRow(
-                title = "Unrestricted battery",
-                subtitle = "Keeps \"Hey VECTOR\" alive in the background",
-                icon = Icons.Outlined.BatteryChargingFull,
-                granted = setup.battery,
-                onClick = { onOpenSetup(MainActivity.Setup.BATTERY) }
-            )
-            SetupRow(
-                title = "Display over apps",
-                subtitle = "Pops VECTOR up when you call her",
-                icon = Icons.Outlined.Layers,
-                granted = setup.overlay,
-                onClick = { onOpenSetup(MainActivity.Setup.OVERLAY) }
-            )
-            SetupRow(
-                title = "Notifications",
-                subtitle = "Shows the listening status",
-                icon = Icons.Outlined.Notifications,
-                granted = setup.notifications,
-                onClick = { onOpenSetup(MainActivity.Setup.NOTIFICATIONS) }
-            )
-            SetupRow(
-                title = "All app permissions",
-                subtitle = "Contacts, phone, SMS, calendar, location",
-                icon = Icons.Outlined.Lock,
-                granted = null,
-                onClick = { onOpenSetup(MainActivity.Setup.ALL_PERMISSIONS) }
-            )
-            SetupRow(
-                title = "Set as default assistant",
-                subtitle = "Optional — launch VECTOR with the home gesture",
-                icon = Icons.Outlined.AutoAwesome,
-                granted = null,
-                onClick = { onOpenSetup(MainActivity.Setup.ASSISTANT) }
-            )
-            Spacer(Modifier.height(12.dp))
-        }
-
-        VECTORBottomBar(
-            current = MainActivity.Screen.SETTINGS,
-            factCount = -1,
-            onNavigate = onNavigate
-        )
-    }
-}
-
-// ── Shared building blocks ────────────────────────────────────────────────────
-
-@Composable
-private fun LogoBadge() {
-    Box(
-        Modifier
-            .size(32.dp)
-            .background(Brush.linearGradient(listOf(PrimaryViolet, CyanAccent)), CircleShape)
-            .border(1.dp, GlassBorder, CircleShape),
-        contentAlignment = Alignment.Center
-    ) {
-        Text("V", color = Color(0xFF0F131F), fontFamily = SpaceGrotesk, fontWeight = FontWeight.Bold, fontSize = 14.sp)
-    }
-}
-
-@Composable
-private fun ScreenTopBar(title: String, onBack: () -> Unit) {
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 12.dp, vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        IconButton(onClick = onBack) {
-            Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = "Back", tint = OnSurface)
-        }
+        Icon(icon, contentDescription = title, tint = accent, modifier = Modifier.size(18.dp))
         Text(
             title,
-            fontFamily = SpaceGrotesk, fontWeight = FontWeight.SemiBold,
-            fontSize = 18.sp, color = OnSurface,
-            modifier = Modifier.padding(start = 4.dp)
+            fontFamily = InterFamily,
+            fontWeight = FontWeight.Medium,
+            fontSize = 13.sp,
+            color = Color(0xFFF4F6FB),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
         )
     }
 }
-
-@Composable
-private fun SectionLabel(text: String) {
-    Text(
-        text.uppercase(),
-        fontFamily = SpaceGrotesk, fontWeight = FontWeight.Medium,
-        fontSize = 11.sp, letterSpacing = 1.5.sp,
-        color = OnSurfaceVariant.copy(alpha = 0.55f),
-        modifier = Modifier.padding(top = 6.dp, bottom = 2.dp, start = 4.dp)
-    )
-}
-
-@Composable
-private fun SettingToggleRow(
-    title: String,
-    subtitle: String,
-    icon: ImageVector,
-    accent: Color,
-    checked: Boolean,
-    onToggle: () -> Unit,
-) {
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .background(GlassFill, RoundedCornerShape(16.dp))
-            .border(1.dp, if (checked) accent.copy(alpha = 0.4f) else GlassBorder, RoundedCornerShape(16.dp))
-            .clickable(
-                interactionSource = remember { MutableInteractionSource() },
-                indication = null, onClick = onToggle
-            )
-            .padding(horizontal = 16.dp, vertical = 14.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        RowIcon(icon, if (checked) accent else OutlineColor)
-        Spacer(Modifier.width(14.dp))
-        Column(Modifier.weight(1f)) {
-            Text(title, fontFamily = SpaceGrotesk, fontWeight = FontWeight.Medium, fontSize = 15.sp, color = OnSurface)
-            Text(subtitle, fontFamily = InterFamily, fontSize = 12.sp, color = OnSurfaceVariant.copy(alpha = 0.6f))
-        }
-        Switch(
-            checked = checked,
-            onCheckedChange = { onToggle() },
-            colors = SwitchDefaults.colors(
-                checkedThumbColor = Color.White,
-                checkedTrackColor = accent.copy(alpha = 0.8f),
-                uncheckedThumbColor = OutlineColor,
-                uncheckedTrackColor = SurfaceHigh
-            )
-        )
-    }
-}
-
-@Composable
-private fun SettingActionRow(
-    title: String,
-    subtitle: String,
-    icon: ImageVector,
-    accent: Color,
-    done: Boolean,
-    onClick: () -> Unit,
-) {
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .background(GlassFill, RoundedCornerShape(16.dp))
-            .border(1.dp, GlassBorder, RoundedCornerShape(16.dp))
-            .clickable(
-                interactionSource = remember { MutableInteractionSource() },
-                indication = null, onClick = onClick
-            )
-            .padding(horizontal = 16.dp, vertical = 14.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        RowIcon(icon, accent)
-        Spacer(Modifier.width(14.dp))
-        Column(Modifier.weight(1f)) {
-            Text(title, fontFamily = SpaceGrotesk, fontWeight = FontWeight.Medium, fontSize = 15.sp, color = OnSurface)
-            Text(subtitle, fontFamily = InterFamily, fontSize = 12.sp, color = OnSurfaceVariant.copy(alpha = 0.6f))
-        }
-        if (done) Icon(Icons.Outlined.Check, contentDescription = null, tint = SuccessGreen, modifier = Modifier.size(20.dp))
-    }
-}
-
-/**
- * Voice-match tuning: a slider for the ECAPA similarity threshold plus a read-out of the last
- * observed score, so the user can fine-tune it themselves. The last score is compared live
- * against the slider position, so dragging shows whether that attempt would now pass.
- */
-@Composable
-private fun VoiceMatchCard(
-    threshold: Float,
-    lastSim: Float,
-    lastSimAt: Long,
-    onThresholdChange: (Float) -> Unit,
-) {
-    var pos by remember(threshold) { mutableStateOf(threshold) }
-    Column(
-        Modifier
-            .fillMaxWidth()
-            .background(GlassFill, RoundedCornerShape(16.dp))
-            .border(1.dp, GlassBorder, RoundedCornerShape(16.dp))
-            .padding(16.dp)
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            RowIcon(Icons.Outlined.GraphicEq, CyanAccent)
-            Spacer(Modifier.width(14.dp))
-            Column(Modifier.weight(1f)) {
-                Text("Voice match strictness", fontFamily = SpaceGrotesk, fontWeight = FontWeight.Medium, fontSize = 15.sp, color = OnSurface)
-                Text("Higher = only your voice wakes VECTOR", fontFamily = InterFamily, fontSize = 12.sp, color = OnSurfaceVariant.copy(alpha = 0.6f))
-            }
-            Text(
-                String.format(java.util.Locale.US, "%.2f", pos),
-                fontFamily = SpaceGrotesk, fontWeight = FontWeight.Bold, fontSize = 18.sp, color = CyanAccent
-            )
-        }
-        Slider(
-            value = pos,
-            onValueChange = { pos = it },
-            onValueChangeFinished = { onThresholdChange(pos) },
-            valueRange = 0.30f..0.90f,
-            colors = SliderDefaults.colors(
-                thumbColor = CyanAccent,
-                activeTrackColor = CyanAccent.copy(alpha = 0.85f),
-                inactiveTrackColor = SurfaceHigh
-            )
-        )
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text("Lenient", fontFamily = InterFamily, fontSize = 10.sp, color = OnSurfaceVariant.copy(alpha = 0.5f))
-            Text("Strict", fontFamily = InterFamily, fontSize = 10.sp, color = OnSurfaceVariant.copy(alpha = 0.5f))
-        }
-        Spacer(Modifier.height(10.dp))
-        if (lastSim >= 0f) {
-            val passed = lastSim >= pos
-            val rel = DateUtils.getRelativeTimeSpanString(
-                lastSimAt, System.currentTimeMillis(), DateUtils.MINUTE_IN_MILLIS
-            ).toString()
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text("Last wake attempt:", fontFamily = InterFamily, fontSize = 13.sp, color = OnSurfaceVariant)
-                Text(
-                    String.format(java.util.Locale.US, "%.2f", lastSim) + (if (passed) " · would match" else " · would reject"),
-                    fontFamily = SpaceGrotesk, fontWeight = FontWeight.SemiBold, fontSize = 13.sp,
-                    color = if (passed) SuccessGreen else RecordingRed
-                )
-            }
-            Text(rel, fontFamily = InterFamily, fontSize = 11.sp, color = OnSurfaceVariant.copy(alpha = 0.5f))
-        } else {
-            Text(
-                "No verified wake yet. Lock the phone and say \"VECTOR\" — the score shows here.",
-                fontFamily = InterFamily, fontSize = 12.sp, color = OnSurfaceVariant.copy(alpha = 0.55f)
-            )
-        }
-    }
-}
-
-/**
- * A permission/access row: shows a green tick when granted, or a "Set up" chip when not.
- * [granted] = null means we can't reliably detect it (e.g. runtime permission bundles).
- */
-@Composable
-private fun SetupRow(
-    title: String,
-    subtitle: String,
-    icon: ImageVector,
-    granted: Boolean?,
-    onClick: () -> Unit,
-) {
-    val borderColor = when (granted) {
-        true -> SuccessGreen.copy(alpha = 0.35f)
-        else -> GlassBorder
-    }
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .background(GlassFill, RoundedCornerShape(16.dp))
-            .border(1.dp, borderColor, RoundedCornerShape(16.dp))
-            .clickable(
-                interactionSource = remember { MutableInteractionSource() },
-                indication = null, onClick = onClick
-            )
-            .padding(horizontal = 16.dp, vertical = 14.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        RowIcon(icon, if (granted == true) SuccessGreen else PrimaryViolet)
-        Spacer(Modifier.width(14.dp))
-        Column(Modifier.weight(1f)) {
-            Text(title, fontFamily = SpaceGrotesk, fontWeight = FontWeight.Medium, fontSize = 15.sp, color = OnSurface)
-            Text(subtitle, fontFamily = InterFamily, fontSize = 12.sp, color = OnSurfaceVariant.copy(alpha = 0.6f))
-        }
-        if (granted == true) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                Icon(Icons.Outlined.Check, contentDescription = "Enabled", tint = SuccessGreen, modifier = Modifier.size(18.dp))
-            }
-        } else {
-            Text(
-                "Set up",
-                fontFamily = SpaceGrotesk, fontWeight = FontWeight.SemiBold, fontSize = 12.sp,
-                color = BgColor,
-                modifier = Modifier
-                    .clip(RoundedCornerShape(50))
-                    .background(PrimaryViolet)
-                    .padding(horizontal = 14.dp, vertical = 7.dp)
-            )
-        }
-    }
-}
-
-@Composable
-private fun RowIcon(icon: ImageVector, tint: Color) {
-    Box(
-        Modifier
-            .size(38.dp)
-            .background(tint.copy(alpha = 0.15f), RoundedCornerShape(12.dp)),
-        contentAlignment = Alignment.Center
-    ) {
-        Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(20.dp))
-    }
-}
-
-/** A rounded action button — filled (gradient-ish tint) or outlined. */
-@Composable
-private fun PillButton(
-    text: String,
-    icon: ImageVector,
-    accent: Color,
-    modifier: Modifier = Modifier,
-    filled: Boolean = true,
-    enabled: Boolean = true,
-    onClick: () -> Unit,
-) {
-    val alpha = if (enabled) 1f else 0.4f
-    Row(
-        modifier
-            .clip(RoundedCornerShape(50))
-            .then(
-                if (filled) Modifier.background(accent.copy(alpha = 0.9f * alpha))
-                else Modifier.border(1.5.dp, accent.copy(alpha = 0.6f * alpha), RoundedCornerShape(50))
-            )
-            .clickable(
-                enabled = enabled,
-                interactionSource = remember { MutableInteractionSource() },
-                indication = null, onClick = onClick
-            )
-            .padding(horizontal = 20.dp, vertical = 14.dp),
-        horizontalArrangement = Arrangement.Center,
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Icon(
-            icon, contentDescription = null,
-            tint = (if (filled) BgColor else accent).copy(alpha = alpha),
-            modifier = Modifier.size(18.dp)
-        )
-        Spacer(Modifier.width(8.dp))
-        Text(
-            text,
-            fontFamily = SpaceGrotesk, fontWeight = FontWeight.SemiBold, fontSize = 14.sp,
-            color = (if (filled) BgColor else accent).copy(alpha = alpha)
-        )
-    }
-}
-
-@Composable
-private fun VECTORTextField(value: String, onValueChange: (String) -> Unit, label: String) {
-    OutlinedTextField(
-        value = value,
-        onValueChange = onValueChange,
-        label = { Text(label, fontFamily = InterFamily, fontSize = 13.sp) },
-        singleLine = true,
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(14.dp),
-        keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
-        colors = OutlinedTextFieldDefaults.colors(
-            focusedBorderColor = CyanAccent.copy(alpha = 0.7f),
-            unfocusedBorderColor = GlassBorder,
-            focusedTextColor = OnSurface,
-            unfocusedTextColor = OnSurface,
-            cursorColor = CyanAccent,
-            focusedLabelColor = CyanAccent,
-            unfocusedLabelColor = OnSurfaceVariant.copy(alpha = 0.6f),
-            focusedContainerColor = GlassFill,
-            unfocusedContainerColor = GlassFill,
-        )
-    )
-}
-
-// ── Bottom navigation bar (Home / Facts / Settings) ────────────────────────────
-@Composable
-private fun VECTORBottomBar(
-    current: MainActivity.Screen,
-    factCount: Int,
-    onNavigate: (MainActivity.Screen) -> Unit,
-) {
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .background(BgColor.copy(alpha = 0.6f))
-            .border(
-                width = 1.dp,
-                brush = Brush.verticalGradient(listOf(GlassBorder, Color.Transparent)),
-                shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)
-            )
-            .padding(horizontal = 24.dp, vertical = 8.dp)
-            .windowInsetsPadding(WindowInsets.navigationBars),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        BottomNavItem(
-            icon = Icons.Outlined.Home, label = "Home",
-            selected = current == MainActivity.Screen.HOME,
-            onClick = { onNavigate(MainActivity.Screen.HOME) }
-        )
-        BottomNavItem(
-            icon = Icons.Outlined.AutoAwesome,
-            label = "Chat",
-            selected = current == MainActivity.Screen.CHAT,
-            onClick = { onNavigate(MainActivity.Screen.CHAT) }
-        )
-        BottomNavItem(
-            icon = Icons.Outlined.Bookmark,
-            label = if (factCount > 0) "Facts ($factCount)" else "Facts",
-            selected = current == MainActivity.Screen.FACTS,
-            onClick = { onNavigate(MainActivity.Screen.FACTS) }
-        )
-        BottomNavItem(
-            icon = Icons.Outlined.Settings, label = "Settings",
-            selected = current == MainActivity.Screen.SETTINGS,
-            onClick = { onNavigate(MainActivity.Screen.SETTINGS) }
-        )
-    }
-}
-
-@Composable
-private fun BottomNavItem(icon: ImageVector, label: String, selected: Boolean, onClick: () -> Unit) {
-    val tint = if (selected) CyanAccent else OutlineColor
-    Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
-        modifier = Modifier
-            .clickable(
-                interactionSource = remember { MutableInteractionSource() },
-                indication = null,
-                onClick = onClick
-            )
-            .padding(horizontal = 20.dp, vertical = 6.dp)
-    ) {
-        Icon(icon, contentDescription = label, tint = tint, modifier = Modifier.size(24.dp))
-        Spacer(Modifier.height(4.dp))
-        Text(label, fontFamily = SpaceGrotesk, fontWeight = FontWeight.Medium, fontSize = 10.sp, letterSpacing = 0.5.sp, color = tint)
-    }
-}
-
-// ── Transcript card ───────────────────────────────────────────────────────────
-@Composable
-private fun TranscriptCard(transcript: String) {
-    Box(
-        Modifier
-            .fillMaxWidth()
-            .heightIn(min = 120.dp, max = 240.dp)
-            .background(GlassFill, RoundedCornerShape(20.dp))
-            .border(1.dp, GlassBorder, RoundedCornerShape(20.dp))
-            .padding(16.dp),
-        contentAlignment = if (transcript.isBlank()) Alignment.Center else Alignment.TopStart
-    ) {
-        if (transcript.isBlank()) {
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text("💬", fontSize = 28.sp)
-                Spacer(Modifier.height(8.dp))
-                Text(
-                    "Your conversation appears here",
-                    fontFamily = InterFamily,
-                    fontSize = 14.sp,
-                    color = OnSurfaceVariant.copy(alpha = 0.5f),
-                    textAlign = TextAlign.Center
-                )
-            }
-        } else {
-            val lines = transcript.split("\n\n")
-            Column(
-                Modifier.verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                lines.forEach { line ->
-                    val isVECTOR = line.startsWith("VECTOR:")
-                    Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        if (isVECTOR) {
-                            Box(
-                                Modifier
-                                    .size(8.dp)
-                                    .offset(y = 5.dp)
-                                    .background(PrimaryViolet, CircleShape)
-                            )
-                        }
-                        Text(
-                            line,
-                            fontFamily = InterFamily,
-                            fontSize = 15.sp,
-                            color = if (isVECTOR) OnSurface else OnSurface.copy(alpha = 0.75f),
-                            lineHeight = 22.sp
-                        )
-                    }
-                }
-            }
-        }
-    }
-}
-
-// ── Splash screen ─────────────────────────────────────────────────────────────
-/**
- * One vertical strip of the "N" — the glyph is sliced into upright columns (Netflix-ribbon
- * style). Positions are offsets from the canvas centre, in px.
- */
-private data class NStrip(
-    val cx: Float,          // target centre X (relative to canvas centre)
-    val yc: Float,          // target centre Y
-    val halfH: Float,       // target half-height of the column
-    val strokeW: Float,     // draw width of the column
-    val flightColor: Color, // vivid colour while swirling in
-    val restColor: Color,   // brand colour once assembled into the solid N
-    val turns: Float,       // spiral revolutions on the way in (signed)
-    val distNorm: Float,    // |cx| / (halfWidth): 0 at centre → 1 at outer edge
-    val entryStart: Float,  // 0..1 stagger for the swirl-in
-    val exitStart: Float    // 0..1 stagger for the spread-out
-)
-
-/** Palette the strips flash through while swirling in from the ring. */
-private val SHARD_COLORS = listOf(
-    Color(0xFF00D9FF), // cyan
-    Color(0xFF8D7FFF), // violet
-    Color(0xFFDE4DFF), // magenta
-    Color(0xFF3DD68C), // green
-    Color(0xFFFFB454), // amber
-    Color(0xFFFF5C8A), // pink
-    Color(0xFF5AA9FF), // blue
-    Color(0xFFFFFFFF), // white spark
-)
-
-/** Slice the "N" into [K] vertical strips: full-height on the two bars, a descending band
- *  through the diagonal in the middle. */
-private fun buildNStrips(s: Float): List<NStrip> {
-    val h   = s * 0.72f          // glyph height
-    val w   = s * 0.56f          // glyph width (outer edge to outer edge)
-    val bar = w * 0.24f          // width of each vertical bar
-    val k   = 50                 // number of vertical strips
-    val stripW = w / k
-    val innerL = -w / 2f + bar   // inner edge of the left bar
-    val innerR =  w / 2f - bar   // inner edge of the right bar
-    val bandHalf = bar * 0.72f   // vertical half-thickness of the diagonal band
-    val halfW = w / 2f
-
-    val out = ArrayList<NStrip>()
-    for (i in 0 until k) {
-        val cx = -w / 2f + (i + 0.5f) * stripW
-        val yc: Float
-        val halfH: Float
-        if (cx <= innerL || cx >= innerR) {
-            yc = 0f; halfH = h / 2f                          // left / right bar — full height
-        } else {
-            val f = (cx - innerL) / (innerR - innerL)        // 0..1 across the middle
-            yc = -h / 2f + bandHalf + f * (h - 2f * bandHalf) // diagonal descends top-left→bottom-right
-            halfH = bandHalf
-        }
-        val g = ((yc + h / 2f) / h).coerceIn(0f, 1f)
-        out += NStrip(
-            cx = cx, yc = yc, halfH = halfH, strokeW = stripW,
-            flightColor = SHARD_COLORS[i % SHARD_COLORS.size],
-            restColor = lerpColor(Color(0xFF8D7FFF), Color(0xFF00D9FF), g),
-            turns = if (i % 2 == 0) 1.6f else -2.0f,
-            distNorm = (abs(cx) / halfW).coerceIn(0f, 1f),
-            entryStart = (abs(cx) / halfW) * 0.35f,           // centre assembles first, edges last
-            exitStart  = (1f - abs(cx) / halfW) * 0.16f       // edges spread first
-        )
-    }
-    return out
-}
-
-private fun lerpColor(a: Color, b: Color, t: Float): Color = Color(
-    red   = a.red   + (b.red   - a.red)   * t,
-    green = a.green + (b.green - a.green) * t,
-    blue  = a.blue  + (b.blue  - a.blue)  * t,
-    alpha = a.alpha + (b.alpha - a.alpha) * t
-)
-
-/**
- * Netflix-ribbon "N" splash:
- *  A) coloured vertical strips swirl out from a central ring and pack tightly into a solid N,
- *  B) hold as the colours settle into the brand gradient,
- *  C) the strips slide apart horizontally while growing taller — a 3D "exploding blinds" reveal.
- * Shown on manual launches only — not on voice wake, to avoid startup lag.
- */
-@Composable
-private fun VECTORSplash(onComplete: () -> Unit) {
-    val alpha = androidx.compose.runtime.remember { Animatable(1f) }
-    val view = androidx.compose.ui.platform.LocalView.current
-    val activity = view.context as? android.app.Activity
-
-    androidx.compose.runtime.DisposableEffect(view) {
-        val window = activity?.window
-        val controller = if (window != null) {
-            androidx.core.view.WindowInsetsControllerCompat(window, view)
-        } else null
-
-        controller?.systemBarsBehavior =
-            androidx.core.view.WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
-        controller?.hide(androidx.core.view.WindowInsetsCompat.Type.systemBars())
-
-        onDispose {
-            controller?.show(androidx.core.view.WindowInsetsCompat.Type.systemBars())
-        }
-    }
-
-    androidx.compose.runtime.LaunchedEffect(Unit) {
-        delay(2200)
-        alpha.animateTo(
-            0f,
-            animationSpec = tween(450, easing = LinearEasing)
-        )
-        onComplete()
-    }
-
-    Box(
-        Modifier
-            .fillMaxSize()
-            .background(Color.Black)
-            .alpha(alpha.value),
-        contentAlignment = Alignment.Center
-    ) {
-        androidx.compose.foundation.Image(
-            painter = androidx.compose.ui.res.painterResource(
-                id = R.drawable.vector_splash
-            ),
-            contentDescription = "VECTOR AI",
-            modifier = Modifier.fillMaxSize(),
-            contentScale = androidx.compose.ui.layout.ContentScale.Fit
-        )
-    }
-}
-
-// ── Orbit stars ───────────────────────────────────────────────────────────────
-private val DEG_TO_RAD = (Math.PI / 180.0).toFloat()
-
-private data class OrbitStar(
-    val rMult: Float, val a0Deg: Float, val yScale: Float,
-    val dotR: Float, val alpha: Float,
-    val tint: Color = Color.White, val reversed: Boolean = false
-)
-
-private val ORBIT_STARS = listOf(
-    // inner ring (clockwise)
-    OrbitStar(1.32f,   0f, 0.40f, 2.5f, 0.85f, Color(0xFF00D9FF)),
-    OrbitStar(1.40f,  45f, 0.60f, 1.8f, 0.60f),
-    OrbitStar(1.35f,  90f, 0.35f, 3.0f, 0.80f, Color(0xFFC6BFFF)),
-    OrbitStar(1.44f, 135f, 0.55f, 2.0f, 0.55f),
-    OrbitStar(1.38f, 180f, 0.45f, 2.5f, 0.90f, Color(0xFF00D9FF)),
-    OrbitStar(1.42f, 225f, 0.50f, 1.5f, 0.60f, Color(0xFFC6BFFF)),
-    OrbitStar(1.30f, 270f, 0.65f, 3.0f, 0.85f),
-    OrbitStar(1.46f, 315f, 0.30f, 2.0f, 0.65f),
-    // outer ring (counter-clockwise)
-    OrbitStar(1.55f,  22f, 0.50f, 1.8f, 0.35f, Color(0xFF00D9FF), reversed = true),
-    OrbitStar(1.60f, 112f, 0.40f, 2.0f, 0.30f, reversed = true),
-    OrbitStar(1.52f, 202f, 0.55f, 1.5f, 0.35f, Color(0xFFC6BFFF), reversed = true),
-    OrbitStar(1.58f, 292f, 0.45f, 1.8f, 0.28f, reversed = true),
-)
 
 // ── Voice Orb ─────────────────────────────────────────────────────────────────
 @Composable
