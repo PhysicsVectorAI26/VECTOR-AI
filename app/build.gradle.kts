@@ -35,6 +35,7 @@ android {
     signingConfigs {
         create("release") {
             storeFile = System.getenv("VECTOR_KEYSTORE_PATH")?.let { file(it) }
+            storeType = "JKS"
             storePassword = System.getenv("VECTOR_KEYSTORE_PASSWORD")
             keyAlias = System.getenv("VECTOR_KEY_ALIAS")
             keyPassword = System.getenv("VECTOR_KEY_PASSWORD")
