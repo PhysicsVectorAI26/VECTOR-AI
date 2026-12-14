@@ -60,7 +60,7 @@ jobs:
           rm -f "$RUNNER_TEMP/vector-test.csr"
           echo "RELEASE SIGNING CREDENTIALS VERIFIED"
 
-      - name: Build VECTOR APKs
+      - name: Build Signed VECTOR Release APK
         env:
           VECTOR_KEYSTORE_PATH: ${{ runner.temp }}/vector-release.jks
           VECTOR_KEYSTORE_PASSWORD: ${{ secrets.VECTOR_KEYSTORE_PASSWORD }}
@@ -71,14 +71,7 @@ jobs:
           test -n "$VECTOR_KEYSTORE_PASSWORD"
           test -n "$VECTOR_KEY_ALIAS"
           test -n "$VECTOR_KEY_PASSWORD"
-          ./gradlew --no-daemon assembleDebug assembleRelease
-
-      - name: Upload Debug APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: VECTOR-debug-APK
-          path: app/build/outputs/apk/debug/app-debug.apk
-          if-no-files-found: error
+          ./gradlew --no-daemon assembleRelease
 
       - name: Upload Signed Release APK
         uses: actions/upload-artifact@v4
@@ -86,3 +79,4 @@ jobs:
           name: VECTOR-release-APK
           path: app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
+          retention-days: 3
