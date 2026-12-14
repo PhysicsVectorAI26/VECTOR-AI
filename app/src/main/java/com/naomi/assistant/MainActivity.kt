@@ -1,5 +1,7 @@
 package com.naomi.assistant
 
+import com.naomi.assistant.SpeechTextFormatter
+
 import android.Manifest
 import android.content.ComponentName
 import android.content.BroadcastReceiver
@@ -72,6 +74,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
@@ -364,7 +367,7 @@ class MainActivity : ComponentActivity() {
             transcript = "You: $question\n\nVECTOR: $answer"
             enterMood(Mood.SPEAKING)
             status = "Speaking…"
-            speaker.speak(answer) {
+            speaker.speak(SpeechTextFormatter.toSpeech(answer)) {
                 enterMood(Mood.IDLE)
                 status = if (wakeEnabled) "Say \"VECTOR\" anytime…"
                          else "Tap the orb or say \"VECTOR\""
@@ -964,7 +967,7 @@ class MainActivity : ComponentActivity() {
                     wakeEnabled -> "Say \"VECTOR\" anytime…"
                     else -> "Listening for your next question…"
                 }
-                speaker.speak(reply.text) {
+                speaker.speak(SpeechTextFormatter.toSpeech(reply.text)) {
                     if (canListenAgain && !isFinishing) {
                         if (wakeEnabled) {
                             enterMood(Mood.IDLE)
@@ -2190,7 +2193,9 @@ private fun TranscriptCard(transcript: String, modifier: Modifier = Modifier) {
     GlassPanel(modifier.fillMaxWidth()) {
         Text("RECENT RESPONSE", color = Color(0xFF818CF8), fontSize = 10.sp, letterSpacing = 1.sp)
         Spacer(Modifier.height(6.dp))
-        Text(transcript.ifBlank { "Transcript ready" }, color = Color(0xFFE2E8F0), fontSize = 13.sp, lineHeight = 19.sp)
+        SelectionContainer {
+            Text(transcript.ifBlank { "Transcript ready" }, color = Color(0xFFE2E8F0), fontSize = 13.sp, lineHeight = 19.sp)
+        }
     }
 }
 

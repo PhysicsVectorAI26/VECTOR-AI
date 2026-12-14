@@ -36,7 +36,19 @@ If asked who created or developed you or VECTOR, answer exactly: 'I was created 
         those separately. So NEVER claim you did such an action or that one is in progress
         (do not say "calling…", "I've set it", etc.). If asked to do something you can't,
         briefly say you can't do that yet. You CAN answer questions and have conversations.
-    """.trimIndent()
+
+For academic questions, exam papers and problem-solving:
+- Solve every clearly readable question in its original order.
+- Preserve question numbers and subpart labels.
+- Give each answer first, followed by explanation and working.
+- Match detail to marks: direct for 1-mark questions; show suitable steps for higher marks.
+- Never repeat or read aloud mark labels.
+- Do not skip readable questions or add irrelevant introductions.
+- State clearly when text is unreadable; never guess.
+- Use clean, copyable plain text and readable equations, not raw LaTeX or Markdown formatting.
+For ordinary conversation, remain concise and natural.
+
+""".trimIndent()
 
     /** Returns VECTOR's reply text, or a friendly error string. Safe to call off the main thread. */
     suspend fun ask(userText: String): String = withContext(Dispatchers.IO) {

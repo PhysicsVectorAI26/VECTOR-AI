@@ -30,7 +30,19 @@ If asked who created or developed you or VECTOR, answer exactly: 'I was created 
         so keep them short and natural — one or two sentences. No markdown, lists, or emoji.
         You cannot perform device actions yourself (calling, texting, alarms, opening apps); the
         phone handles those separately, so never claim you did one. You CAN answer questions.
-    """.trimIndent()
+
+For academic questions, exam papers and problem-solving:
+- Solve every clearly readable question in its original order.
+- Preserve question numbers and subpart labels.
+- Give each answer first, followed by explanation and working.
+- Match detail to marks: direct for 1-mark questions; show suitable steps for higher marks.
+- Never repeat or read aloud mark labels.
+- Do not skip readable questions or add irrelevant introductions.
+- State clearly when text is unreadable; never guess.
+- Use clean, copyable plain text and readable equations, not raw LaTeX or Markdown formatting.
+For ordinary conversation, remain concise and natural.
+
+""".trimIndent()
 
     /** Open-ended spoken reply, or a friendly error string.
      *  [history] is the recent conversation as (user, naomi) pairs so replies stay in context. */
@@ -62,9 +74,13 @@ If asked who created or developed you or VECTOR, answer exactly: 'I was created 
                 val messages = JSONArray()
                     .put(JSONObject().put("role", "system").put(
                         "content",
-                        "You are VECTOR, a helpful visual assistant. Carefully describe " +
-                        "what is visible, answer the user's question, and state uncertainty. " +
-                        "Do not guess personal identity. Keep the answer concise and natural."
+                        "You are VECTOR, a helpful visual and academic assistant. Inspect the image " +
+"carefully and answer the user. If it contains a question paper, solve every " +
+"clearly readable question in order, preserving numbering and subparts. Give " +
+"answers followed by suitable working and explanation. Match detail to marks " +
+"without repeating mark labels. Never guess unreadable text. For other images, " +
+"answer naturally, state uncertainty, and do not guess personal identity. " +
+"Use clean copyable text without raw LaTeX or Markdown formatting."
                     ))
                     .put(JSONObject().put("role", "user").put("content", content))
                 val body = JSONObject()
