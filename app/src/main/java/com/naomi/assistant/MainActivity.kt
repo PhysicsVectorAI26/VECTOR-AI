@@ -1800,11 +1800,12 @@ private fun VECTOROrb(
             val cy = size.height / 2f
             val orbPx = 90.dp.toPx()
             ORBIT_STARS.forEach { star ->
-                val a = (if (star.reversed) -orbitAngle + star.a0Deg
-                         else orbitAngle + star.a0Deg) * DEG_TO_RAD
+                val angleDeg = if (star.reversed) -orbitAngle + star.a0Deg
+                               else orbitAngle + star.a0Deg
+                val a = Math.toRadians(angleDeg.toDouble())
                 val r = orbPx * star.rMult
-                val x = cx + r * cos(a)
-                val y = cy + r * sin(a) * star.yScale
+                val x = cx + r * cos(a).toFloat()
+                val y = cy + r * sin(a).toFloat() * star.yScale
                 drawCircle(
                     color = star.tint.copy(alpha = star.alpha),
                     radius = star.dotR.dp.toPx(),
