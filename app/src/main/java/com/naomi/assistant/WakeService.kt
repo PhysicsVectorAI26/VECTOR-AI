@@ -211,9 +211,9 @@ class WakeService : Service() {
 
                 // 2. Duration gate: real "naomi" takes 0.25–0.80 s.
                 //    Sub-0.20 s spikes are noise; >0.90 s suggests garbled speech.
-                val naomiWord = words.firstOrNull { it.optString("word") == "naomi" }
-                val duration = if (naomiWord != null)
-                    naomiWord.optDouble("end") - naomiWord.optDouble("start") else -1.0
+                val vectorWord = words.firstOrNull { it.optString("word") == "vector" }
+                val duration = if (vectorWord != null)
+                    vectorWord.optDouble("end") - vectorWord.optDouble("start") else -1.0
 
                 android.util.Log.i("VECTOR",
                     "Wake candidate: \"$text\" conf=${"%.2f".format(minConf)} dur=${"%.2f".format(duration)}s")
@@ -322,11 +322,14 @@ class WakeService : Service() {
         listening = false
         main.removeCallbacks(watchdog)
         sensorManager?.unregisterListener(proximityListener)
-        try { audioThread?.join(500) } catch (e: Exception) {}
+        // Stop recording first so a blocked AudioRecord.read() can return.
+        try { record?.stop() } catch (e: Exception) {}
+        try { audioThread?.join(1000) } catch (e: InterruptedException) {
+            Thread.currentThread().interrupt()
+        }
         audioThread = null
         echoCanceler?.release(); echoCanceler = null
         noiseSuppressor?.release(); noiseSuppressor = null
-        try { record?.stop() } catch (e: Exception) {}
         record?.release(); record = null
         recognizer?.close(); recognizer = null
         releaseWakeLock()
@@ -433,12 +436,12 @@ class WakeService : Service() {
         private val ENROLL_SAMPLES = SAMPLE_RATE * 3 / 2
 
         private const val WAKE_GRAMMAR =
-            "[\"hey naomi\", \"hi naomi\", \"hello naomi\", \"good morning naomi\", " +
-            "\"good night naomi\", \"okay naomi\", \"naomi\", \"[unk]\"]"
+            "[\"hey vector\", \"hi vector\", \"hello vector\", \"good morning vector\", " +
+            "\"good night vector\", \"okay vector\", \"vector\", \"[unk]\"]"
 
         private val WAKE_PHRASES = setOf(
-            "naomi", "hey naomi", "hi naomi", "hello naomi",
-            "good morning naomi", "good night naomi", "okay naomi"
+            "vector", "hey vector", "hi vector", "hello vector",
+            "good morning vector", "good night vector", "okay vector"
         )
 
         // Restricted grammar for follow-up answers — lets the user reply over VECTOR's question

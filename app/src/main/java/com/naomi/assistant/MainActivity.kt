@@ -53,6 +53,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -78,6 +79,7 @@ import androidx.compose.material.icons.outlined.Accessibility
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.BatteryChargingFull
+import androidx.compose.material.icons.outlined.CameraAlt
 import androidx.compose.material.icons.outlined.Bookmark
 import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.Close
@@ -104,6 +106,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -164,7 +167,7 @@ class MainActivity : ComponentActivity() {
     enum class Mood { IDLE, LISTENING, THINKING, SPEAKING }
 
     /** The visible page. Everything but HOME has a back arrow. */
-    enum class Screen { HOME, CHAT, FACTS, ADD_FACT, SETTINGS }
+    enum class Screen { HOME, CHAT, FACTS, ADD_FACT, SETTINGS, LIVE_CALL }
 
     private lateinit var voice: VoiceInput
     private lateinit var speaker: Speaker
@@ -457,7 +460,7 @@ class MainActivity : ComponentActivity() {
             }
             when (screen) {
                 Screen.ADD_FACT -> screen = Screen.FACTS
-                Screen.CHAT, Screen.FACTS, Screen.SETTINGS -> screen = Screen.HOME
+                Screen.CHAT, Screen.FACTS, Screen.SETTINGS, Screen.LIVE_CALL -> screen = Screen.HOME
                 Screen.HOME -> {
                     isEnabled = false
                     onBackPressedDispatcher.onBackPressed()
@@ -492,7 +495,8 @@ class MainActivity : ComponentActivity() {
                         lastSimAt     = lastSimAt,
                         onThresholdChange = { onThresholdChange(it) },
                         onNavigate    = { screen = it },
-                        onOrbTap      = { onMicTapped() },
+                        onOrbTap = { onMicTapped() },
+                        onEndCall = { resetToInitial() },
                         onWakeToggle  = { toggleWake() },
                         onSmartToggle = { onSmartToggle(it) },
                         onTrain       = { trainVoice() },
@@ -1187,6 +1191,7 @@ private fun VECTORApp(
     onThresholdChange: (Float) -> Unit,
     onNavigate: (MainActivity.Screen) -> Unit,
     onOrbTap: () -> Unit,
+    onEndCall: () -> Unit,
     onWakeToggle: () -> Unit,
     onSmartToggle: (Boolean) -> Unit,
     onTrain: () -> Unit,
@@ -1241,6 +1246,12 @@ private fun VECTORApp(
                     onBack = { onNavigate(MainActivity.Screen.FACTS) },
                     onSave = onSaveFact,
                     onVoiceFact = onVoiceFact,
+                )
+                MainActivity.Screen.LIVE_CALL -> LiveCallScreen(
+                    mood = mood,
+                    status = status,
+                    onMicTap = onOrbTap,
+                    onEndCall = onEndCall
                 )
                 MainActivity.Screen.SETTINGS -> SettingsScreen(
                     wakeEnabled = wakeEnabled,
@@ -1424,7 +1435,7 @@ private fun HomeScreen(
             ) {
                 MinimalFeatureTile(
                     title = "Take Photo",
-                    icon = Icons.Outlined.GraphicEq,
+                    icon = Icons.Outlined.CameraAlt,
                     accent = Color(0xFF818CF8),
                     modifier = Modifier.weight(1f),
                     onClick = onTakePhoto
@@ -1434,7 +1445,7 @@ private fun HomeScreen(
                     icon = Icons.Outlined.RecordVoiceOver,
                     accent = Color(0xFF34D399),
                     modifier = Modifier.weight(1f),
-                    onClick = onOrbTap
+                    onClick = { onNavigate(MainActivity.Screen.LIVE_CALL) }
                 )
             }
 
@@ -1507,6 +1518,158 @@ private fun HomeScreen(
             factCount = factCount,
             onNavigate = onNavigate
         )
+    }
+}
+
+
+@Composable
+private fun LiveCallScreen(
+    mood: MainActivity.Mood,
+    status: String,
+    onMicTap: () -> Unit,
+    onEndCall: () -> Unit,
+) {
+    var elapsedSeconds by remember { mutableStateOf(0) }
+
+    LaunchedEffect(Unit) {
+        while (true) {
+            delay(1000)
+            elapsedSeconds++
+        }
+    }
+
+    val time = "%02d:%02d".format(
+        elapsedSeconds / 60,
+        elapsedSeconds % 60
+    )
+
+    val stateLabel = when (mood) {
+        MainActivity.Mood.LISTENING -> "LISTENING"
+        MainActivity.Mood.THINKING -> "THINKING"
+        MainActivity.Mood.SPEAKING -> "VECTOR IS SPEAKING"
+        else -> "READY"
+    }
+
+    val accent = when (mood) {
+        MainActivity.Mood.LISTENING -> Color(0xFF38BDF8)
+        MainActivity.Mood.THINKING -> Color(0xFFA78BFA)
+        MainActivity.Mood.SPEAKING -> Color(0xFF34D399)
+        else -> Color(0xFF8B5CF6)
+    }
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Color(0xFF050508))
+            .padding(24.dp)
+    ) {
+        Column(
+            modifier = Modifier.fillMaxSize(),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.SpaceBetween
+        ) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(
+                    text = "VECTOR",
+                    color = Color(0xFFF4F6FB),
+                    style = MaterialTheme.typography.headlineSmall
+                )
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    text = "LIVE SESSION  •  $time",
+                    color = Color(0xFF8B90A5),
+                    style = MaterialTheme.typography.labelMedium
+                )
+            }
+
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(18.dp)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(220.dp)
+                        .clip(RoundedCornerShape(110.dp))
+                        .background(Color(0xFF10101B))
+                        .border(
+                            width = 2.dp,
+                            color = accent.copy(alpha = 0.8f),
+                            shape = RoundedCornerShape(110.dp)
+                        ),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text(
+                            text = "▰     ▰",
+                            color = accent,
+                            style = MaterialTheme.typography.displayMedium
+                        )
+                        Spacer(Modifier.height(8.dp))
+                        Text(
+                            text = "V",
+                            color = Color.White,
+                            style = MaterialTheme.typography.headlineLarge
+                        )
+                    }
+                }
+
+                Text(
+                    text = stateLabel,
+                    color = accent,
+                    style = MaterialTheme.typography.titleMedium
+                )
+                Text(
+                    text = status,
+                    color = Color(0xFF8B90A5),
+                    style = MaterialTheme.typography.bodyMedium
+                )
+            }
+
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(18.dp)
+            ) {
+                Text(
+                    text = "Tap the microphone to speak",
+                    color = Color(0xFF8B90A5),
+                    style = MaterialTheme.typography.bodySmall
+                )
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(28.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(68.dp)
+                            .clip(RoundedCornerShape(34.dp))
+                            .background(accent)
+                            .clickable { onMicTap() },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = if (mood == MainActivity.Mood.LISTENING) "STOP" else "MIC",
+                            color = Color(0xFF050508),
+                            style = MaterialTheme.typography.titleMedium
+                        )
+                    }
+
+                    Box(
+                        modifier = Modifier
+                            .size(68.dp)
+                            .clip(RoundedCornerShape(34.dp))
+                            .background(Color(0xFFEF4444))
+                            .clickable { onEndCall() },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = "END",
+                            color = Color.White,
+                            style = MaterialTheme.typography.titleMedium
+                        )
+                    }
+                }
+            }
+        }
     }
 }
 
@@ -1672,20 +1835,21 @@ private fun VECTOROrb(
         }
         Box(
             Modifier
-                .size(orbSize)
+                .size(width = 108.dp, height = 98.dp)
                 .scale(coreScale)
                 .background(
                     Brush.radialGradient(
-                        listOf(orbColor.copy(alpha = 0.9f), orbColor.copy(alpha = 0.5f))
+                        colors = listOf(Color(0xFF29345C), Color(0xFF101321), Color(0xFF050508)),
+                        radius = 190f
                     ),
-                    CircleShape
+                    RoundedCornerShape(43.dp)
                 )
                 .border(
-                    width = 1.5.dp,
+                    width = 2.dp,
                     brush = Brush.linearGradient(
-                        listOf(Color.White.copy(alpha = 0.3f), Color.White.copy(alpha = 0.05f))
+                        listOf(Color.White.copy(alpha = 0.82f), orbColor.copy(alpha = 0.72f), Color(0xFF38BDF8).copy(alpha = 0.55f))
                     ),
-                    shape = CircleShape
+                    shape = RoundedCornerShape(43.dp)
                 )
                 .clickable(
                     interactionSource = remember { MutableInteractionSource() },
@@ -1694,28 +1858,374 @@ private fun VECTOROrb(
                 ),
             contentAlignment = Alignment.Center
         ) {
-            // Inner glass highlight
-            Box(
-                Modifier
-                    .size(orbSize * 0.55f)
-                    .offset(x = (-12).dp, y = (-16).dp)
-                    .background(
-                        Brush.radialGradient(listOf(Color.White.copy(alpha = 0.15f), Color.Transparent)),
-                        CircleShape
-                    )
-            )
+            // Glossy visor reflection and the two softly glowing rectangular eyes.
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Box(Modifier.width(42.dp).height(2.dp).background(Color.White.copy(alpha = 0.38f), CircleShape)
+                    .offset(x = 15.dp, y = (-16).dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(17.dp), verticalAlignment = Alignment.CenterVertically) {
+                    repeat(2) {
+                        Box(Modifier.size(width = 17.dp, height = 20.dp)
+                            .background(Color(0xFFF8FAFC), RoundedCornerShape(4.dp))
+                            .border(1.dp, orbColor.copy(alpha = 0.65f), RoundedCornerShape(4.dp)))
+                    }
+                }
+            }
         }
     }
 }
 
-private data class OrbitStar(val angleDeg: Float, val radiusFactor: Float, val sizePx: Float, val color: androidx.compose.ui.graphics.Color, val alpha: Float)
-private val ORBIT_STARS = listOf(OrbitStar(25f, 1.18f, 3.5f, androidx.compose.ui.graphics.Color(0xFF7DD3FC), 0.75f), OrbitStar(140f, 1.24f, 2.8f, androidx.compose.ui.graphics.Color(0xFFA78BFA), 0.65f), OrbitStar(265f, 1.15f, 3.2f, androidx.compose.ui.graphics.Color(0xFF38BDF8), 0.70f))
+private data class OrbitStar(
+    val a0Deg: Float,
+    val rMult: Float,
+    val yScale: Float,
+    val dotR: Float,
+    val tint: Color,
+    val alpha: Float,
+    val reversed: Boolean = false,
+)
 
-@androidx.compose.runtime.Composable fun VECTORSplash(onFinished: () -> Unit = {}) { androidx.compose.runtime.LaunchedEffect(Unit) { kotlinx.coroutines.delay(450); onFinished() } androidx.compose.foundation.layout.Box(modifier = androidx.compose.ui.Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color(0xFF050508)), contentAlignment = androidx.compose.ui.Alignment.Center) { androidx.compose.material3.Text("VECTOR AI", color = androidx.compose.ui.graphics.Color.White) } }
-@androidx.compose.runtime.Composable fun ChatScreen(modifier: androidx.compose.ui.Modifier = androidx.compose.ui.Modifier, onBack: () -> Unit = {}) { androidx.compose.foundation.layout.Column(modifier = modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color(0xFF050508)).padding(16.dp)) { androidx.compose.material3.Text("VECTOR Chat", color = androidx.compose.ui.graphics.Color.White) } }
-@androidx.compose.runtime.Composable fun FactsScreen(modifier: androidx.compose.ui.Modifier = androidx.compose.ui.Modifier, onAddFact: () -> Unit = {}) { androidx.compose.foundation.layout.Column(modifier = modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color(0xFF050508)).padding(16.dp)) { androidx.compose.material3.Text("Memory & Facts", color = androidx.compose.ui.graphics.Color.White) } }
-@androidx.compose.runtime.Composable fun AddFactScreen(modifier: androidx.compose.ui.Modifier = androidx.compose.ui.Modifier, onDone: () -> Unit = {}) { androidx.compose.foundation.layout.Column(modifier = modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color(0xFF050508)).padding(16.dp)) { androidx.compose.material3.Text("Add Fact", color = androidx.compose.ui.graphics.Color.White) } }
-@androidx.compose.runtime.Composable fun SettingsScreen(modifier: androidx.compose.ui.Modifier = androidx.compose.ui.Modifier) { androidx.compose.foundation.layout.Column(modifier = modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color(0xFF050508)).padding(16.dp)) { androidx.compose.material3.Text("Settings", color = androidx.compose.ui.graphics.Color.White) } }
-@androidx.compose.runtime.Composable fun TranscriptCard(text: String = "", modifier: androidx.compose.ui.Modifier = androidx.compose.ui.Modifier) { androidx.compose.material3.Surface(modifier = modifier.fillMaxWidth(), color = androidx.compose.ui.graphics.Color(0xFF0D0E14)) { androidx.compose.material3.Text(text.ifBlank { "Transcript ready" }, color = androidx.compose.ui.graphics.Color.White, modifier = androidx.compose.ui.Modifier.padding(14.dp)) } }
-@androidx.compose.runtime.Composable fun ImageActionChip(label: String, onClick: () -> Unit, modifier: androidx.compose.ui.Modifier = androidx.compose.ui.Modifier, enabled: Boolean = true) { androidx.compose.material3.Button(onClick = onClick, enabled = enabled, modifier = modifier) { androidx.compose.material3.Text(label) } }
-@androidx.compose.runtime.Composable fun VECTORBottomBar(modifier: androidx.compose.ui.Modifier = androidx.compose.ui.Modifier) { androidx.compose.foundation.layout.Box(modifier = modifier.fillMaxWidth().background(androidx.compose.ui.graphics.Color(0xFF050508)).padding(8.dp), contentAlignment = androidx.compose.ui.Alignment.Center) { androidx.compose.material3.Text("VECTOR OLED", color = androidx.compose.ui.graphics.Color(0xFF8B90A0)) } }
+private val ORBIT_STARS = listOf(
+    OrbitStar(25f, 1.18f, 0.78f, 3.5f, Color(0xFF38BDF8), 0.75f),
+    OrbitStar(140f, 1.24f, 0.72f, 2.8f, Color(0xFFA855F7), 0.65f, true),
+    OrbitStar(265f, 1.15f, 0.82f, 3.2f, Color(0xFF818CF8), 0.70f),
+    OrbitStar(320f, 1.30f, 0.68f, 2.2f, Color(0xFF38BDF8), 0.55f, true),
+)
+
+@Composable
+fun VECTORSplash(onComplete: () -> Unit = {}) {
+    androidx.compose.runtime.LaunchedEffect(Unit) {
+        kotlinx.coroutines.delay(450)
+        onComplete()
+    }
+    Box(
+        Modifier.fillMaxSize().background(Color(0xFF050508)),
+        contentAlignment = Alignment.Center
+    ) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Box(
+                Modifier.size(74.dp).background(
+                    Brush.radialGradient(listOf(Color(0xFF818CF8), Color(0xFF111426))),
+                    CircleShape
+                ).border(1.dp, Color.White.copy(alpha = .28f), CircleShape),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(Icons.Outlined.AutoAwesome, null, tint = Color.White, modifier = Modifier.size(30.dp))
+            }
+            Spacer(Modifier.height(18.dp))
+            Text("VECTOR", fontFamily = SpaceGrotesk, fontWeight = FontWeight.Bold,
+                letterSpacing = 6.sp, fontSize = 22.sp, color = Color.White)
+            Text("YOUR AI COMPANION", fontFamily = InterFamily, fontSize = 10.sp,
+                letterSpacing = 2.sp, color = Color(0xFF94A3B8))
+        }
+    }
+}
+
+@Composable
+private fun ScreenHeader(title: String, subtitle: String? = null, onBack: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().padding(bottom = 18.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        IconButton(onClick = onBack, modifier = Modifier.size(40.dp).clip(CircleShape)
+            .background(Color.White.copy(alpha = .05f))) {
+            Icon(Icons.AutoMirrored.Outlined.ArrowBack, "Back", tint = Color.White)
+        }
+        Spacer(Modifier.width(12.dp))
+        Column {
+            Text(title, fontFamily = SpaceGrotesk, fontSize = 20.sp,
+                fontWeight = FontWeight.SemiBold, color = Color.White)
+            if (subtitle != null) Text(subtitle, fontFamily = InterFamily,
+                fontSize = 11.sp, color = Color(0xFF94A3B8))
+        }
+    }
+}
+
+@Composable
+private fun GlassPanel(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+    Column(modifier.clip(RoundedCornerShape(20.dp))
+        .background(Color(0xFF0D0F16).copy(alpha = .92f))
+        .border(1.dp, Color.White.copy(alpha = .09f), RoundedCornerShape(20.dp))
+        .padding(16.dp), content = content)
+}
+
+@Composable
+private fun ChatScreen(
+    transcript: String,
+    onSend: (String) -> Unit,
+    onNavigate: (MainActivity.Screen) -> Unit,
+) {
+    var draft by remember { mutableStateOf("") }
+    Column(Modifier.fillMaxSize().background(Color(0xFF050508))
+        .windowInsetsPadding(WindowInsets.statusBars)
+        .windowInsetsPadding(WindowInsets.navigationBars).imePadding().padding(18.dp)) {
+        ScreenHeader("VECTOR CHAT", "GROQ AI • CONVERSATION", onBack = { onNavigate(MainActivity.Screen.HOME) })
+        GlassPanel(Modifier.fillMaxWidth().weight(1f)) {
+            Text("Conversation", color = Color(0xFF94A3B8), fontSize = 11.sp,
+                fontFamily = InterFamily, letterSpacing = 1.sp)
+            Spacer(Modifier.height(12.dp))
+            if (transcript.isBlank()) {
+                Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Icon(Icons.Outlined.AutoAwesome, null, tint = Color(0xFF818CF8), modifier = Modifier.size(34.dp))
+                        Spacer(Modifier.height(10.dp))
+                        Text("Start a conversation", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Medium)
+                        Text("Ask VECTOR anything. Your replies will appear here.", color = Color(0xFF94A3B8),
+                            fontSize = 12.sp, textAlign = TextAlign.Center)
+                    }
+                }
+            } else {
+                Text(transcript, color = Color(0xFFE2E8F0), fontSize = 14.sp,
+                    lineHeight = 22.sp, modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()))
+            }
+        }
+        Spacer(Modifier.height(12.dp))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            OutlinedTextField(value = draft, onValueChange = { draft = it },
+                modifier = Modifier.weight(1f), placeholder = { Text("Message VECTOR…") },
+                singleLine = false, maxLines = 4,
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedBorderColor = Color(0xFF818CF8), unfocusedBorderColor = Color.White.copy(alpha = .12f),
+                    focusedTextColor = Color.White, unfocusedTextColor = Color.White,
+                    cursorColor = Color(0xFF818CF8)))
+            Spacer(Modifier.width(8.dp))
+            androidx.compose.material3.FilledIconButton(
+                onClick = { val value = draft.trim(); if (value.isNotEmpty()) { onSend(value); draft = "" } },
+                enabled = draft.isNotBlank(),
+                colors = androidx.compose.material3.IconButtonDefaults.filledIconButtonColors(
+                    containerColor = Color(0xFF6366F1), contentColor = Color.White)) {
+                Icon(Icons.Outlined.AutoAwesome, "Send")
+            }
+        }
+    }
+}
+
+@Composable
+private fun FactsScreen(
+    facts: Map<String, String>,
+    onBack: () -> Unit,
+    onAdd: () -> Unit,
+    onUpdate: (String, String, String) -> Unit,
+    onDelete: (String) -> Unit,
+    onNavigate: (MainActivity.Screen) -> Unit,
+) {
+    var editingKey by remember { mutableStateOf<String?>(null) }
+    var editKey by remember { mutableStateOf("") }
+    var editValue by remember { mutableStateOf("") }
+    Column(Modifier.fillMaxSize().background(Color(0xFF050508))
+        .windowInsetsPadding(WindowInsets.statusBars).windowInsetsPadding(WindowInsets.navigationBars)
+        .padding(18.dp)) {
+        ScreenHeader("What VECTOR Remembers", "YOUR PERSONAL MEMORY", onBack)
+        GlassPanel(Modifier.fillMaxWidth()) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("Memory library", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+                    Text("${facts.size} saved ${if (facts.size == 1) "fact" else "facts"}", color = Color(0xFF94A3B8), fontSize = 12.sp)
+                }
+                androidx.compose.material3.Button(onClick = onAdd,
+                    colors = androidx.compose.material3.ButtonDefaults.buttonColors(containerColor = Color(0xFF6366F1))) {
+                    Icon(Icons.Outlined.Add, null); Spacer(Modifier.width(4.dp)); Text("Add")
+                }
+            }
+        }
+        Spacer(Modifier.height(12.dp))
+        if (facts.isEmpty()) {
+            Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Icon(Icons.Outlined.Bookmark, null, tint = Color(0xFF818CF8), modifier = Modifier.size(42.dp))
+                    Spacer(Modifier.height(12.dp))
+                    Text("Nothing remembered yet", color = Color.White, fontSize = 16.sp)
+                    Text("Add details you'd like VECTOR to remember.", color = Color(0xFF94A3B8), fontSize = 12.sp)
+                }
+            }
+        } else {
+            Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                facts.toList().forEach { (key, value) ->
+                    GlassPanel(Modifier.fillMaxWidth()) {
+                        if (editingKey == key) {
+                            OutlinedTextField(editKey, { editKey = it }, Modifier.fillMaxWidth(), label = { Text("Title") })
+                            Spacer(Modifier.height(8.dp))
+                            OutlinedTextField(editValue, { editValue = it }, Modifier.fillMaxWidth(), label = { Text("Remember") })
+                            Row {
+                                androidx.compose.material3.TextButton(onClick = { editingKey = null }) { Text("Cancel") }
+                                androidx.compose.material3.TextButton(onClick = {
+                                    if (editKey.isNotBlank() && editValue.isNotBlank()) onUpdate(key, editKey.trim(), editValue.trim())
+                                    editingKey = null
+                                }) { Text("Save") }
+                            }
+                        } else {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Column(Modifier.weight(1f)) {
+                                    Text(key, color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+                                    Spacer(Modifier.height(4.dp))
+                                    Text(value, color = Color(0xFF94A3B8), fontSize = 13.sp)
+                                }
+                                IconButton(onClick = { editingKey = key; editKey = key; editValue = value }) {
+                                    Icon(Icons.Outlined.Edit, "Edit", tint = Color(0xFF818CF8))
+                                }
+                                IconButton(onClick = { onDelete(key) }) {
+                                    Icon(Icons.Outlined.Delete, "Delete", tint = Color(0xFFFB7185))
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun AddFactScreen(
+    factMode: Boolean,
+    onBack: () -> Unit,
+    onSave: (String, String) -> Unit,
+    onVoiceFact: () -> Unit,
+) {
+    var key by remember { mutableStateOf("") }
+    var value by remember { mutableStateOf("") }
+    Column(Modifier.fillMaxSize().background(Color(0xFF050508))
+        .windowInsetsPadding(WindowInsets.statusBars).windowInsetsPadding(WindowInsets.navigationBars)
+        .imePadding().padding(18.dp)) {
+        ScreenHeader("Add a Fact", "SAVE SOMETHING IMPORTANT", onBack)
+        GlassPanel(Modifier.fillMaxWidth()) {
+            Text("What should VECTOR remember?", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+            Spacer(Modifier.height(14.dp))
+            OutlinedTextField(value = key, onValueChange = { key = it }, modifier = Modifier.fillMaxWidth(),
+                label = { Text("Title") }, placeholder = { Text("e.g. Favourite subject") }, singleLine = true)
+            Spacer(Modifier.height(10.dp))
+            OutlinedTextField(value = value, onValueChange = { value = it }, modifier = Modifier.fillMaxWidth(),
+                label = { Text("Details") }, placeholder = { Text("What should I remember?") }, minLines = 3)
+            Spacer(Modifier.height(14.dp))
+            androidx.compose.material3.Button(onClick = { if (key.isNotBlank() && value.isNotBlank()) onSave(key.trim(), value.trim()) },
+                enabled = key.isNotBlank() && value.isNotBlank(), modifier = Modifier.fillMaxWidth(),
+                colors = androidx.compose.material3.ButtonDefaults.buttonColors(containerColor = Color(0xFF6366F1))) {
+                Icon(Icons.Outlined.Check, null); Spacer(Modifier.width(8.dp)); Text("Save to Memory")
+            }
+            Spacer(Modifier.height(8.dp))
+            androidx.compose.material3.OutlinedButton(onClick = onVoiceFact, modifier = Modifier.fillMaxWidth()) {
+                Icon(Icons.Outlined.Mic, null); Spacer(Modifier.width(8.dp)); Text(if (factMode) "Listening for a fact…" else "Add by Voice")
+            }
+        }
+    }
+}
+
+@Composable
+private fun SettingsScreen(
+    wakeEnabled: Boolean,
+    smartMode: Boolean,
+    voiceTrained: Boolean,
+    setup: MainActivity.SetupStatus,
+    voiceThreshold: Float,
+    lastSim: Float,
+    lastSimAt: Long,
+    onThresholdChange: (Float) -> Unit,
+    onBack: () -> Unit,
+    onWakeToggle: () -> Unit,
+    onSmartToggle: (Boolean) -> Unit,
+    onTrain: () -> Unit,
+    onOpenSetup: (MainActivity.Setup) -> Unit,
+    onNavigate: (MainActivity.Screen) -> Unit,
+) {
+    Column(Modifier.fillMaxSize().background(Color(0xFF050508))
+        .windowInsetsPadding(WindowInsets.statusBars).windowInsetsPadding(WindowInsets.navigationBars)
+        .padding(18.dp).verticalScroll(rememberScrollState())) {
+        ScreenHeader("Settings", "VOICE • INTELLIGENCE • PERMISSIONS", onBack)
+        GlassPanel(Modifier.fillMaxWidth()) {
+            Text("Voice assistant", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+            Row(Modifier.fillMaxWidth().padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("Wake word", color = Color.White, fontSize = 14.sp)
+                    Text("Listen for VECTOR while enabled", color = Color(0xFF94A3B8), fontSize = 11.sp)
+                }
+                Switch(checked = wakeEnabled, onCheckedChange = { onWakeToggle() })
+            }
+            Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("Smart Mode", color = Color.White, fontSize = 14.sp)
+                    Text("Use the smart assistant routing", color = Color(0xFF94A3B8), fontSize = 11.sp)
+                }
+                Switch(checked = smartMode, onCheckedChange = onSmartToggle)
+            }
+            Spacer(Modifier.height(14.dp))
+            Text("Wake sensitivity  •  ${(voiceThreshold * 100).toInt()}%", color = Color.White, fontSize = 13.sp)
+            Slider(value = voiceThreshold, onValueChange = onThresholdChange, valueRange = .25f..0.95f,
+                colors = SliderDefaults.colors(thumbColor = Color(0xFF818CF8), activeTrackColor = Color(0xFF818CF8)))
+            Text(if (lastSim >= 0f) "Last voice match: ${(lastSim * 100).toInt()}%" else "No recent voice match",
+                color = Color(0xFF94A3B8), fontSize = 11.sp)
+            androidx.compose.material3.OutlinedButton(onClick = onTrain, modifier = Modifier.fillMaxWidth()) {
+                Icon(Icons.Outlined.RecordVoiceOver, null); Spacer(Modifier.width(8.dp)); Text(if (voiceTrained) "Retrain voice profile" else "Train voice profile")
+            }
+        }
+        Spacer(Modifier.height(12.dp))
+        GlassPanel(Modifier.fillMaxWidth()) {
+            Text("Device permissions", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+            SetupRow("Microphone", setup.mic) { onOpenSetup(MainActivity.Setup.MIC) }
+            SetupRow("Accessibility service", setup.accessibility) { onOpenSetup(MainActivity.Setup.ACCESSIBILITY) }
+            SetupRow("Battery optimization", setup.battery) { onOpenSetup(MainActivity.Setup.BATTERY) }
+            SetupRow("Display over other apps", setup.overlay) { onOpenSetup(MainActivity.Setup.OVERLAY) }
+            SetupRow("Notifications", setup.notifications) { onOpenSetup(MainActivity.Setup.NOTIFICATIONS) }
+            androidx.compose.material3.Button(onClick = { onOpenSetup(MainActivity.Setup.ALL_PERMISSIONS) },
+                modifier = Modifier.fillMaxWidth(), colors = androidx.compose.material3.ButtonDefaults.buttonColors(containerColor = Color(0xFF6366F1))) {
+                Text("Complete Setup")
+            }
+        }
+    }
+}
+
+@Composable
+private fun SetupRow(title: String, enabled: Boolean, onClick: () -> Unit) {
+    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable(onClick = onClick).padding(vertical = 11.dp),
+        verticalAlignment = Alignment.CenterVertically) {
+        Icon(if (enabled) Icons.Outlined.Check else Icons.Outlined.Lock, null,
+            tint = if (enabled) Color(0xFF34D399) else Color(0xFF94A3B8), modifier = Modifier.size(18.dp))
+        Spacer(Modifier.width(10.dp))
+        Text(title, color = Color.White, fontSize = 13.sp, modifier = Modifier.weight(1f))
+        Text(if (enabled) "Ready" else "Set up", color = if (enabled) Color(0xFF34D399) else Color(0xFF818CF8), fontSize = 11.sp)
+    }
+}
+
+@Composable
+private fun TranscriptCard(transcript: String, modifier: Modifier = Modifier) {
+    GlassPanel(modifier.fillMaxWidth()) {
+        Text("RECENT RESPONSE", color = Color(0xFF818CF8), fontSize = 10.sp, letterSpacing = 1.sp)
+        Spacer(Modifier.height(6.dp))
+        Text(transcript.ifBlank { "Transcript ready" }, color = Color(0xFFE2E8F0), fontSize = 13.sp, lineHeight = 19.sp)
+    }
+}
+
+@Composable
+private fun ImageActionChip(label: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
+    androidx.compose.material3.Button(onClick = onClick, enabled = enabled, modifier = modifier,
+        colors = androidx.compose.material3.ButtonDefaults.buttonColors(containerColor = Color(0xFF6366F1))) {
+        Text(label)
+    }
+}
+
+@Composable
+private fun VECTORBottomBar(
+    current: MainActivity.Screen,
+    factCount: Int,
+    onNavigate: (MainActivity.Screen) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Row(modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)
+        .clip(RoundedCornerShape(24.dp)).background(Color(0xFF0D0F16))
+        .border(1.dp, Color.White.copy(alpha = .08f), RoundedCornerShape(24.dp))
+        .padding(vertical = 8.dp), horizontalArrangement = Arrangement.SpaceEvenly,
+        verticalAlignment = Alignment.CenterVertically) {
+        listOf(
+            Triple(MainActivity.Screen.HOME, "Home", Icons.Outlined.Home),
+            Triple(MainActivity.Screen.CHAT, "Chat", Icons.Outlined.AutoAwesome),
+            Triple(MainActivity.Screen.FACTS, "Memory", Icons.Outlined.Bookmark),
+            Triple(MainActivity.Screen.SETTINGS, "Settings", Icons.Outlined.Settings),
+        ).forEach { (destination, label, icon) ->
+            val selected = current == destination
+            Column(Modifier.clip(RoundedCornerShape(14.dp)).clickable { onNavigate(destination) }
+                .padding(horizontal = 13.dp, vertical = 4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                Icon(icon, contentDescription = label, tint = if (selected) Color(0xFF38BDF8) else Color(0xFF94A3B8), modifier = Modifier.size(19.dp))
+                Text(if (destination == MainActivity.Screen.FACTS && factCount > 0) "$label $factCount" else label,
+                    color = if (selected) Color.White else Color(0xFF94A3B8), fontSize = 10.sp)
+            }
+        }
+    }
+}
