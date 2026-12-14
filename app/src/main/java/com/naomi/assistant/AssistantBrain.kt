@@ -39,10 +39,37 @@ class AssistantBrain(context: Context, geminiApiKey: String, groqApiKey: String)
 
     /** Chat-only Groq route. Never executes phone commands. */
     suspend fun chat(userText: String): String {
-        val answer = groq.ask(userText, chatHistory.toList())
+        val answer = askCloud(userText, chatHistory.toList())
         chatHistory.addLast(userText to answer)
         while (chatHistory.size > maxHistory) chatHistory.removeFirst()
         return answer
+    }
+
+    private suspend fun askCloud(
+        userText: String,
+        context: List<Pair<String, String>>
+    ): String {
+        val groqAnswer = groq.ask(userText, context)
+        val groqFailed =
+            groqAnswer.startsWith("My Groq key is missing") ||
+            groqAnswer.startsWith("I'm offline right now") ||
+            groqAnswer.startsWith("I couldn't reach the cloud") ||
+            groqAnswer.startsWith("I didn't get a clear answer")
+
+        if (!groqFailed) return groqAnswer
+
+        val prompt = if (context.isEmpty()) userText else buildString {
+            appendLine("Recent conversation:")
+            context.forEach { (user, reply) ->
+                appendLine("User: $user")
+                appendLine("VECTOR: $reply")
+            }
+            appendLine("User: $userText")
+            append("VECTOR:")
+        }
+
+        android.util.Log.i("VECTOR", "Groq unavailable; using Gemini fallback")
+        return gemini.ask(prompt)
     }
 
     private val maxHistory = 6
@@ -211,7 +238,7 @@ class AssistantBrain(context: Context, geminiApiKey: String, groqApiKey: String)
         if (intent != null) return dispatch(intent, userText)
 
         // 3. Last resort: cloud chat (with context) if online/allowed, else a graceful decline.
-        if (useCloud) return Reply(groq.ask(userText, ctx))
+        if (useCloud) return Reply(askCloud(userText, ctx))
         return Reply("Sorry, I didn't catch that — I can do timers, alarms, calls, music, messages, calendar, and answer questions.")
     }
 
