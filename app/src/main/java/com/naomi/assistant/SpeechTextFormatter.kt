@@ -8,15 +8,15 @@ object SpeechTextFormatter {
             .replace("```", " ")
             .replace("`", " ")
 
-        s = Regex("""\\frac\{([^{}]+)}\{([^{}]+)}""").replace(s) {
+        s = Regex("""\\frac\\{([^{}]+)\\}\\{([^{}]+)\\}""").replace(s) {
             "${it.groupValues[1]} divided by ${it.groupValues[2]}"
         }
 
-        s = Regex("""\\sqrt\{([^{}]+)}""").replace(s) {
+        s = Regex("""\\sqrt\\{([^{}]+)\\}""").replace(s) {
             "square root of ${it.groupValues[1]}"
         }
 
-        s = Regex("""\\(?:mathrm|text|mathbf|operatorname)\{([^{}]*)}""").replace(s) {
+        s = Regex("""\\(?:mathrm|text|mathbf|operatorname)\\{([^{}]*)\\}""").replace(s) {
             it.groupValues[1]
         }
 

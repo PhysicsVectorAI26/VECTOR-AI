@@ -29,14 +29,11 @@ class BootReceiver : BroadcastReceiver() {
             .getBoolean("wake", false)
         if (!wasOn) return
 
-        try {
-            WakeService.start(context)
-            android.util.Log.d("VECTOR", "BootReceiver: wake service started")
-        } catch (e: Exception) {
-            // Mic FGS blocked at boot — show a tap-to-resume notification.
-            android.util.Log.w("VECTOR", "BootReceiver: direct start blocked (${e.message}); posting resume notification")
-            postResumeNotification(context)
-        }
+        // Android 14+ and Android 16 restrict microphone foreground
+        // service startup directly from BOOT_COMPLETED.
+        // Ask the user to open VECTOR and resume listening.
+        android.util.Log.i("VECTOR", "BootReceiver: posting tap-to-resume notification")
+        postResumeNotification(context)
     }
 
     private fun postResumeNotification(context: Context) {
