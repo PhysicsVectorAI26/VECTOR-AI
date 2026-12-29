@@ -1,28 +1,46 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- App icon: Orbit's two holographic eyes. Cyan and magenta copies sit just off each
+     white ring, like the chromatic-aberration fringes on screen. Everything stays inside
+     the icon's safe zone (the middle 66 of 108 units) so no launcher shape cuts it off. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:aapt="http://schemas.android.com/aapt"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <!--
-        Bold geometric V — violet→cyan gradient (matches Stitch design).
-        Path traces the V perimeter clockwise from top-left outer corner.
-        Diagonal goes from top-right of left bar (42,20) to bottom-left of right bar (69,88),
-        creating two parallel inner edges at the same slope (49/27 ≈ 1.81).
-    -->
-    <path android:pathData="M 27,20 L 42,20 L 54,62 L 66,20 L 81,20 L 60,88 L 48,88 Z">
-        <aapt:attr name="android:fillColor">
-            <gradient
-                android:startX="30"
-                android:startY="88"
-                android:endX="82"
-                android:endY="20"
-                android:type="linear">
-                <item android:color="#FF5844D9" android:offset="0.0" />
-                <item android:color="#FF8D7FFF" android:offset="0.45" />
-                <item android:color="#FF00D9FF" android:offset="1.0" />
-            </gradient>
-        </aapt:attr>
-    </path>
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#00F0FF"
+        android:strokeAlpha="0.9"
+        android:strokeWidth="3.2"
+        android:pathData="M33.60,53.40 a8.5,8.5 0 1,0 17.0,0 a8.5,8.5 0 1,0 -17.0,0" />
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#FF2BD6"
+        android:strokeAlpha="0.9"
+        android:strokeWidth="3.2"
+        android:pathData="M35.40,54.60 a8.5,8.5 0 1,0 17.0,0 a8.5,8.5 0 1,0 -17.0,0" />
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#FFFFFF"
+        android:strokeAlpha="1.0"
+        android:strokeWidth="2.4"
+        android:pathData="M34.50,54.00 a8.5,8.5 0 1,0 17.0,0 a8.5,8.5 0 1,0 -17.0,0" />
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#00F0FF"
+        android:strokeAlpha="0.9"
+        android:strokeWidth="3.2"
+        android:pathData="M55.60,53.40 a8.5,8.5 0 1,0 17.0,0 a8.5,8.5 0 1,0 -17.0,0" />
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#FF2BD6"
+        android:strokeAlpha="0.9"
+        android:strokeWidth="3.2"
+        android:pathData="M57.40,54.60 a8.5,8.5 0 1,0 17.0,0 a8.5,8.5 0 1,0 -17.0,0" />
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#FFFFFF"
+        android:strokeAlpha="1.0"
+        android:strokeWidth="2.4"
+        android:pathData="M56.50,54.00 a8.5,8.5 0 1,0 17.0,0 a8.5,8.5 0 1,0 -17.0,0" />
 </vector>

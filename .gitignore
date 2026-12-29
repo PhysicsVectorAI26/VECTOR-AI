@@ -1,8 +1,19 @@
-.DS_Store
-local.properties
+# Android Studio / Gradle
 *.iml
 .gradle/
-build/
-app/build/
-.idea/
 .kotlin/
+.idea/
+.DS_Store
+build/
+/captures
+.externalNativeBuild
+.cxx
+
+# Private: never upload
+local.properties
+CLAUDE.local.md
+*.jks
+*.keystore
+keystore.properties
+# Python
+__pycache__/

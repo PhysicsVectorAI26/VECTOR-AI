@@ -22,5 +22,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "VECTOR"
+rootProject.name = "Companion2"
 include(":app")
