@@ -1,4 +1,5 @@
 <resources>
     <string name="app_name">VECTOR</string>
     <string name="creator_credit">Created by Department of Physics, Sir Ankit</string>
+    <string name="accessibility_description">VECTOR accessibility service for user-authorized phone assistance.</string>
 </resources>
