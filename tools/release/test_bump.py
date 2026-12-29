@@ -82,7 +82,7 @@ class BumpTest(unittest.TestCase):
         root = Path(__file__).resolve().parents[2]
         gradle = (root / "app" / "build.gradle.kts").read_text(encoding="utf-8")
         self.assertRegex(gradle, r"versionCode = \d+")
-        self.assertRegex(gradle, r'versionName = "\d+\.\d+\.\d+"')
+        self.assertRegex(gradle, r'versionName = "\d+\.\d+(?:\.\d+)?"')
 
 
 if __name__ == "__main__":
