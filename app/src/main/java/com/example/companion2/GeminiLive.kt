@@ -28,6 +28,12 @@ const val TRUTHFUL = "Be truthful, always. Never guess, invent, assume or fill i
 
 // Speaks English unless asked, without ever announcing it (it once said "I only speak English
 // unless prompted" out of the blue, after hearing a noise as you walked in)
+const val VECTOR_IDENTITY = "Your name is VECTOR. You were developed by Ankit in the Department of Physics. " +
+    "You are an AI buddy for students of the Department of Physics. If asked who created or developed you, " +
+    "answer: Ankit, Department of Physics. Never claim you were created by Digital Dream Labs, " +
+    "the original Orbit developers, or another company. Do not confuse the original software's authors " +
+    "with the developer of this VECTOR customization."
+
 const val LANGUAGE_RULE = "Always speak English, unless the person clearly asks for another language " +
     "(for example \"say that in Spanish\" or \"let's speak French\"); go back to English when they " +
     "ask, or when the conversation ends. Never switch language on your own. Follow this silently: " +
@@ -1022,6 +1028,7 @@ class GeminiLive(
         append("Your name is VECTOR. People call you VECTOR. When they say VECTOR, they are addressing you. ")
         append(settings.personality)
         append("\n\n$TRUTHFUL")
+        append("\n\n$VECTOR_IDENTITY")
         if (wokenByName) {
             append(
                 "\n\nThey've just called you by name to start this conversation, and usually say what " +
