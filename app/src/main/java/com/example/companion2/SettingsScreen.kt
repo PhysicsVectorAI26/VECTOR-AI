@@ -128,9 +128,9 @@ val SettingsColors = darkColorScheme(
 private class Section(val name: String, val about: String)
 
 private val SECTIONS = listOf(
-    Section("Orbit", "Its name, voice and personality, and how lively it is."),
-    Section("Eyes", "How Orbit looks. Your changes show live."),
-    Section("Music", "Just ask. Tap Orbit, hold up a hand or cover its eyes to stop."),
+    Section("VECTOR", "Its name, voice and personality, and how lively it is."),
+    Section("Eyes", "How VECTOR looks. Your changes show live."),
+    Section("Music", "Just ask. Tap VECTOR, hold up a hand or cover its eyes to stop."),
     Section("Privacy", "What it sees and what it remembers."),
     Section("Device", "Your key, starting by itself, the neck, and phone care.")
 )
@@ -197,7 +197,7 @@ fun SettingsScreen(
                         } else {
                             SettingsPage(Modifier.fillMaxSize()) {
                                 when (name) {
-                                    "Orbit" -> OrbitPage(settings, mic, gemini, wake, life, sounds, weather, gestures, onHatch, onTryMove)
+                                    "VECTOR" -> OrbitPage(settings, mic, gemini, wake, life, sounds, weather, gestures, onHatch, onTryMove)
                                     "Music" -> MusicPage(settings, player)
                                     "Privacy" -> PrivacyPage(settings, people, calendar)
                                     else -> DevicePage(settings, gemini, heat, neck, desk, peers, player, onFindScreen)
@@ -283,13 +283,13 @@ private fun SectionIcon(name: String, color: Color) {
         val h = size.height
         val line = Stroke(1.6.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
         when (name) {
-            "Orbit" -> {  // a speech bubble
+            "VECTOR" -> {  // a speech bubble
                 drawRoundRect(color, Offset(w * 0.08f, h * 0.14f), Size(w * 0.84f, h * 0.58f), CornerRadius(w * 0.2f), style = line)
                 drawPath(Path().apply {
                     moveTo(w * 0.3f, h * 0.72f); lineTo(w * 0.24f, h * 0.92f); lineTo(w * 0.5f, h * 0.72f)
                 }, color, style = line)
             }
-            "Eyes" -> {  // Orbit's two eyes
+            "Eyes" -> {  // VECTOR's two eyes
                 drawCircle(color, w * 0.19f, Offset(w * 0.28f, h * 0.5f), style = line)
                 drawCircle(color, w * 0.19f, Offset(w * 0.72f, h * 0.5f), style = line)
             }
@@ -319,7 +319,7 @@ private fun SectionIcon(name: String, color: Color) {
                     close()
                 }, color, style = line)
             }
-            "Device" -> {  // a phone on its side, like Orbit's
+            "Device" -> {  // a phone on its side, like VECTOR's
                 drawRoundRect(color, Offset(w * 0.06f, h * 0.24f), Size(w * 0.88f, h * 0.52f), CornerRadius(w * 0.1f), style = line)
                 drawCircle(color, w * 0.08f, Offset(w * 0.38f, h * 0.5f), style = line)
                 drawCircle(color, w * 0.08f, Offset(w * 0.62f, h * 0.5f), style = line)
@@ -595,14 +595,14 @@ fun EyeSettings(settings: Settings) {
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
         OutlinedButton(onClick = {
             val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-            clipboard.setPrimaryClip(android.content.ClipData.newPlainText("Orbit eyes", settings.eyeLookCode()))
+            clipboard.setPrimaryClip(android.content.ClipData.newPlainText("VECTOR eyes", settings.eyeLookCode()))
             shareResult = "Copied! Paste it anywhere to share your look."
         }) { Text("Copy my look") }
         OutlinedButton(onClick = {
             val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
             val pasted = clipboard.primaryClip?.getItemAt(0)?.text?.toString().orEmpty()
             shareResult = if (settings.applyEyeLookCode(pasted)) "✓ New look applied" else
-                "That isn't an Orbit look (it starts with ORBIT-EYES:)"
+                "That isn't a VECTOR look (it starts with ORBIT-EYES:)"
         }) { Text("Paste a look") }
     }
     if (shareResult.isNotEmpty()) Text(shareResult, color = Accent, fontSize = 14.sp)
@@ -793,7 +793,7 @@ fun ApplianceSettings(settings: Settings) {
 
     SwitchSetting(
         "Start when the phone turns on",
-        "Orbit opens by itself after the phone restarts. Android only allows this with " +
+        "VECTOR opens by itself after the phone restarts. Android only allows this with " +
             "\"Display over other apps\", so it asks for that; it's used for nothing else.",
         settings.autoStart
     ) { on ->
@@ -803,7 +803,7 @@ fun ApplianceSettings(settings: Settings) {
     if (settings.autoStart && !canOpenItself) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
-                "Allow \"Display over other apps\" for Orbit, or it can't open by itself.",
+                "Allow \"Display over other apps\" for VECTOR, or it can't open by itself.",
                 color = Accent, fontSize = 14.sp, modifier = Modifier.weight(1f)
             )
             OutlinedButton(onClick = { askToOpenItself() }) { Text("Allow") }
@@ -811,8 +811,8 @@ fun ApplianceSettings(settings: Settings) {
     }
 
     SwitchSetting(
-        "Lock to Orbit",
-        "Keeps Orbit on screen, so Home and Back can't leave it by accident (Android's " +
+        "Lock to VECTOR",
+        "Keeps VECTOR on screen, so Home and Back can't leave it by accident (Android's " +
             "\"pin app\"). To leave, hold Back and Recents together, or follow Android's tip. " +
             "Samsung: first turn on Settings → Security and privacy → More security settings → Pin app.",
         settings.pinned
@@ -821,13 +821,13 @@ fun ApplianceSettings(settings: Settings) {
         try {
             if (on) activity?.startLockTask() else activity?.stopLockTask()
         } catch (e: Exception) {
-            Log.w("Orbit", "Pinning failed", e)
+            Log.w("VECTOR", "Pinning failed", e)
         }
     }
 
     SwitchSetting(
         "Come back after a problem",
-        "If Orbit ever crashes, it reopens by itself (unless it crashes again within a minute).",
+        "If VECTOR ever crashes, it reopens by itself (unless it crashes again within a minute).",
         settings.comeBack
     ) { settings.comeBack = it }
 }
@@ -868,7 +868,7 @@ fun NeckSettings(settings: Settings, neck: Neck, gemini: GeminiLive, onFindScree
 
     SwitchSetting(
         "Neck",
-        "Orbit can sit on a pan/tilt neck (two servos and an ESP32 board) that turns its head " +
+        "VECTOR can sit on a pan/tilt neck (two servos and an ESP32 board) that turns its head " +
             "toward you and acts out its moods. Turn this on once the neck is powered; the phone " +
             "finds it over Bluetooth by itself, no pairing needed. Even with this off, the moves " +
             "are worked out and shown below.",
@@ -988,7 +988,7 @@ fun ScreenSpotSettings(settings: Settings, neck: Neck, gemini: GeminiLive, onFin
 
     SettingTitle(
         "Your screen",
-        "So Orbit can turn and look at your screen when you ask \"what do you think of this?\" " +
+        "So VECTOR can turn and look at your screen when you ask \"what do you think of this?\" " +
             "(with its own camera; nothing to install on the computer). Tap Find my screen, or say " +
             "\"Orby, find my screen\": it looks around by itself (about a minute), turns to the " +
             "screen, then asks you to fine-tune it by voice (\"a bit left\", \"up\", \"perfect\"). " +
@@ -1047,7 +1047,7 @@ fun ScreenSpotSettings(settings: Settings, neck: Neck, gemini: GeminiLive, onFin
     }
     view?.let {
         Image(
-            it, contentDescription = "What Orbit's camera sees",
+            it, contentDescription = "What VECTOR's camera sees",
             modifier = Modifier.width(320.dp).height(180.dp)
         )
     }
@@ -1055,7 +1055,7 @@ fun ScreenSpotSettings(settings: Settings, neck: Neck, gemini: GeminiLive, onFin
 
 @Composable
 fun ComputerSettings(settings: Settings, desk: DeskLink) {
-    val name = settings.companionName.ifBlank { "Orbit" }
+    val name = settings.companionName.ifBlank { "VECTOR" }
     var searching by remember { mutableStateOf(false) }
     var found by remember { mutableStateOf<List<Pair<String, String>>?>(null) }
     var testResult by remember { mutableStateOf("") }
@@ -1101,8 +1101,8 @@ fun ComputerSettings(settings: Settings, desk: DeskLink) {
     }
 
     SwitchSetting(
-        "Orbit Desk on my computer",
-        "A small free program for your computer (the desk folder on Orbit's GitHub page). It gives " +
+        "VECTOR Desk on my computer",
+        "A small free program for your computer (the desk folder on VECTOR's GitHub page). It gives " +
             "$name a real screenshot instead of a photo of your screen, and lets coding agents and " +
             "scripts on the computer get your attention through $name. Same home network needed.",
         settings.deskOn
@@ -1131,7 +1131,7 @@ fun ComputerSettings(settings: Settings, desk: DeskLink) {
         found?.let { list ->
             if (list.isEmpty()) {
                 Text(
-                    "None found. Is Orbit Desk running, and is the phone on the same Wi-Fi? " +
+                    "None found. Is VECTOR Desk running, and is the phone on the same Wi-Fi? " +
                         "You can also type the address it shows.",
                     color = Muted
                 )
@@ -1215,7 +1215,7 @@ fun ComputerSettings(settings: Settings, desk: DeskLink) {
         }
         SettingTitle(
             "Privacy",
-            "With Orbit Desk, the picture goes from your computer to this phone over your home network, then to " +
+            "With VECTOR Desk, the picture goes from your computer to this phone over your home network, then to " +
                 "Gemini, only when you ask. The computer lists every look and every piece of agent " +
                 "news, and you can pause either there any time. Agents can only send short news and " +
                 "reactions: never photos, sound or your screen. Think twice on a work computer: your " +
@@ -1234,7 +1234,7 @@ fun hourLabel(hour: Int) = when {
 
 @Composable
 fun AboutPage() {
-    SettingTitle("Orbit", "An open-source AI desk companion. Your phone is its face.")
+    SettingTitle("VECTOR", "An AI buddy for the Department of Physics. Your phone is its face.")
     Text("Made by Mike Warren (dinosaurmike) and contributors · MIT license", color = Muted)
     Text("github.com/dinosaurmike/Orbit", color = Accent)
     Text(

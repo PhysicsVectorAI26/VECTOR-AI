@@ -716,7 +716,7 @@ fun PrivacyPage(settings: Settings, people: People, calendar: DayCalendar) {
             )
             TextButton(onClick = {
                 val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                clipboard.setPrimaryClip(ClipData.newPlainText("Orbit conversation", ConvoLog.asText(convo)))
+                clipboard.setPrimaryClip(ClipData.newPlainText("VECTOR conversation", ConvoLog.asText(convo)))
                 copiedAt = convo.startedAt
             }) { Text(if (copiedAt == convo.startedAt) "Copied" else "Copy this conversation") }
         }
@@ -832,14 +832,14 @@ fun DevicePage(
     var crashCopied by remember { mutableStateOf(false) }
     crash?.let { report ->
         InfoCard(
-            "Orbit stopped unexpectedly",
+            "VECTOR stopped unexpectedly",
             report.lineSequence().first() + ". Copy the report to share it when asking for help " +
-                "(it only says where in Orbit's code it stopped, nothing about you)."
+                "(it only says where in VECTOR's code it stopped, nothing about you)."
         ) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedButton(onClick = {
                     val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                    clipboard.setPrimaryClip(ClipData.newPlainText("Orbit crash report", report))
+                    clipboard.setPrimaryClip(ClipData.newPlainText("VECTOR crash report", report))
                     crashCopied = true
                 }) { Text(if (crashCopied) "Copied" else "Copy report") }
                 TextButton(onClick = {
@@ -850,7 +850,7 @@ fun DevicePage(
         }
     }
 
-    // A newer Orbit is out (checks GitHub once a day, or right now when you tap Check)
+    // A newer VECTOR is out (checks GitHub once a day, or right now when you tap Check)
     val updates = remember { Updates(settings, BuildConfig.VERSION_NAME) }
     val links = LocalUriHandler.current
     var checkingUpdate by remember { mutableStateOf(false) }
@@ -861,7 +861,7 @@ fun DevicePage(
 
     updates.available()?.let { newer ->
         InfoCard(
-            "Orbit $newer is out",
+            "VECTOR $newer is out",
             "You have ${BuildConfig.VERSION_NAME}. Install directly to keep your settings, memories, and key."
         ) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -873,7 +873,7 @@ fun DevicePage(
                             if (Updates.canInstallPackages(context)) {
                                 context.startActivity(Updates.installIntent(context, cached))
                             } else {
-                                updateStatus = "Allow Orbit to install apps, then tap Install again."
+                                updateStatus = "Allow VECTOR to install apps, then tap Install again."
                                 context.startActivity(Updates.installSettingsIntent(context))
                             }
                             return@Button
@@ -903,7 +903,7 @@ fun DevicePage(
                                     updateStatus = "Opening installer…"
                                     context.startActivity(Updates.installIntent(context, file))
                                 } else {
-                                    updateStatus = "Allow Orbit to install apps, then tap Install."
+                                    updateStatus = "Allow VECTOR to install apps, then tap Install."
                                     context.startActivity(Updates.installSettingsIntent(context))
                                 }
                             } catch (e: Exception) {
@@ -939,7 +939,7 @@ fun DevicePage(
                     val res = updates.checkNow()
                     checkingUpdate = false
                     updateStatus = when (res) {
-                        is Updates.CheckResult.Available -> "Orbit ${res.version} is ready to install."
+                        is Updates.CheckResult.Available -> "VECTOR ${res.version} is ready to install."
                         is Updates.CheckResult.UpToDate -> "Up to date (v${res.version})."
                         is Updates.CheckResult.Failed -> "Check failed: ${res.message}"
                     }
@@ -957,12 +957,12 @@ fun DevicePage(
     ) { settings.updateCheck = it }
 
     SettingTitle(
-        "Nearby Orbies",
-        "Let Orbies on the same Wi-Fi find each other for short, turn-taking banter."
+        "Nearby VECTORs",
+        "Let VECTORs on the same Wi-Fi find each other for short, turn-taking banter."
     )
     SwitchSetting(
-        "Talk to nearby Orbies",
-        "Whichever Orbit sees you plays both sides, so you can hear them as you walk around.",
+        "Talk to nearby VECTORs",
+        "Whichever VECTOR sees you plays both sides, so you can hear them as you walk around.",
         settings.peersOn
     ) { settings.peersOn = it }
     if (settings.peersOn) {
@@ -976,7 +976,7 @@ fun DevicePage(
             }
         }
         if (nearby.isEmpty()) {
-            Text("No other Orbies found on this Wi-Fi yet.", color = Muted, fontSize = 14.sp)
+            Text("No other VECTOR devices found on this Wi-Fi yet.", color = Muted, fontSize = 14.sp)
         } else {
             nearby.forEach { peer ->
                 Row(
@@ -1005,7 +1005,7 @@ fun DevicePage(
 
     SettingTitle(
         "Gemini key",
-        "Orbit talks through Google's Gemini. A key is free: Get a free key → sign in and copy it → Paste → Test."
+        "VECTOR talks through Google's Gemini. A key is free: Get a free key → sign in and copy it → Paste → Test."
     )
     KeySetup(settings, gemini)
 
@@ -1029,7 +1029,7 @@ fun DevicePage(
 
     SwitchSetting(
         "GLaDOS mode",
-        "For hanging Orbit upside down from a shelf or the ceiling. The eyes and cameras turn the " +
+        "For hanging VECTOR upside down from a shelf or the ceiling. The eyes and cameras turn the " +
             "right way up, and the neck's turn and tilt swap to match. Hanging above your screen, " +
             "Find my screen looks down for it. After hanging it, check the neck's Look up and Look " +
             "down limits, and give the cable a loop so it never carries the weight.",
@@ -1064,7 +1064,7 @@ fun DevicePage(
             color = Muted, fontSize = 14.sp
         )
     }
-    MoreOptions("About Orbit") { AboutPage() }
+    MoreOptions("About VECTOR") { AboutPage() }
 }
 
 // One line of the status card: ✓ working, • fine but worth knowing, ✗ needs attention
@@ -1116,13 +1116,13 @@ private fun statusChecks(
     val net = context.getSystemService(android.net.ConnectivityManager::class.java)
     val online = net?.getNetworkCapabilities(net.activeNetwork)
         ?.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_VALIDATED) == true
-    list += if (online) Check(1, "Internet") else Check(-1, "No internet: Orbit can't talk until it's back")
+    list += if (online) Check(1, "Internet") else Check(-1, "No internet: VECTOR can't talk until it's back")
     list += if (gemini.hasKey()) Check(1, "Gemini key added") else Check(-1, "No Gemini key yet (below)")
     // Camera and microphone
     val camera = allowed(android.Manifest.permission.CAMERA)
     val microphone = allowed(android.Manifest.permission.RECORD_AUDIO)
     list += when {
-        !camera || !microphone -> Check(-1, "Not allowed: " + listOfNotNull(if (!camera) "camera" else null, if (!microphone) "microphone" else null).joinToString(" and ") + " (Android settings → Apps → Orbit → Permissions)")
+        !camera || !microphone -> Check(-1, "Not allowed: " + listOfNotNull(if (!camera) "camera" else null, if (!microphone) "microphone" else null).joinToString(" and ") + " (Android settings → Apps → VECTOR → Permissions)")
         neck.seesYou() -> Check(1, "Camera and microphone · it sees you right now")
         else -> Check(1, "Camera and microphone · nobody in view at the moment")
     }
