@@ -11,4 +11,15 @@
     <issue id="UseTomlInstead" severity="ignore" />
     <!-- The release APK only includes phone processors (ARM): it halves the download. -->
     <issue id="ChromeOsAbiSupport" severity="ignore" />
+
+    <!-- Preserve Google Fonts certificate data; Base64 is not ordinary prose. -->
+    <issue id="Typos">
+        <ignore path="src/main/res/values/font_certs.xml" />
+    </issue>
+    <!-- Retained artwork and certificate resources are intentionally kept for future use. -->
+    <issue id="UnusedResources">
+        <ignore path="src/main/res/values/font_certs.xml" />
+        <ignore path="src/main/res/drawable-nodpi/vector_launcher.png" />
+        <ignore path="src/main/res/drawable-nodpi/vector_splash.png" />
+    </issue>
 </lint>

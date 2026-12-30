@@ -248,6 +248,13 @@ private fun SectionList(selected: Int, onSelect: (Int) -> Unit) {
                 )
             }
         }
+    Spacer(Modifier.height(12.dp))
+    Text(
+        androidx.compose.ui.res.stringResource(R.string.creator_credit),
+        modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+        fontSize = 11.sp,
+        color = Muted
+    )
     }
 }
 
