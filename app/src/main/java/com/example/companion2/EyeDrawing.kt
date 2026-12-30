@@ -58,10 +58,11 @@ fun DrawScope.ring(
     val h = max(eye.height + 2f * grow, 1f)
     val topLeft = Offset(eye.x + dx - w / 2f, eye.y + dy - h / 2f)
     if (eye.whole) {
-        drawOval(
+        drawRoundRect(
             color = color,
             topLeft = topLeft,
             size = Size(w, h),
+            cornerRadius = CornerRadius(minOf(w, h) * 0.28f),
             alpha = alpha.coerceIn(0f, 1f),
             style = Stroke(width),
             blendMode = blend
@@ -241,7 +242,7 @@ fun DrawScope.drawTimerRing(
     val pulse = if (left < 0.05f) 0.6f + 0.4f * sin(time * 10f) else 1f
     val alpha = brightness.coerceIn(0.4f, 1f) * pulse
     // The faint track of the whole time, then what's left of it, bright, with a soft glow
-    drawOval(Color.White, topLeft, Size(w, h), alpha = 0.07f * alpha, style = Stroke(line))
+    drawRoundRect(Color.White, topLeft, Size(w, h), CornerRadius(minOf(w, h) * 0.28f), alpha = 0.07f * alpha, style = Stroke(line))
     val sweep = 360f * left
     drawArc(
         color, -90f, sweep, false, topLeft, Size(w, h),
@@ -476,7 +477,7 @@ fun DrawScope.drawWeather(
         eye.x + eye.width / 2f - inset, eye.y + eye.height / 2f - inset
     )
     if (inner.width <= 0f || inner.height <= 0f) return
-    clipPath(Path().apply { addOval(inner) }) {
+    clipPath(Path().apply { addRoundRect(RoundRect(inner, CornerRadius(minOf(inner.width, inner.height) * 0.28f))) }) {
         // The bolt, during a flash
         if (flash) {
             val bolt = Path().apply {
