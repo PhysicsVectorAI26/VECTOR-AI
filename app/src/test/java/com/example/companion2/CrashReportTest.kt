@@ -11,7 +11,7 @@ class CrashReportTest {
     fun keepsTheVersionTimeAndWhereItStopped() {
         val error = IllegalStateException("lateinit property settings has not been initialized")
         val report = CrashReport.text(error, "0.1.1", 0L)
-        assertTrue(report.startsWith("Orbit 0.1.1 stopped at "))
+        assertTrue(report.startsWith("VECTOR 0.1.1 stopped at "))
         assertTrue(report.contains("IllegalStateException: lateinit property settings"))
         assertTrue(report.contains("CrashReportTest"))  // the place in the code
     }
