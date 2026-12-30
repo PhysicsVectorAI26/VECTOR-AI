@@ -15,7 +15,7 @@ object CrashReport {
     fun text(error: Throwable, version: String, at: Long): String {
         val time = SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US).format(Date(at))
         val trace = error.stackTraceToString().replace("\t", "  ")
-        return "Orbit $version stopped at $time\n$trace".take(MAX_CHARS)
+        return "VECTOR $version stopped at $time\n$trace".take(MAX_CHARS)
     }
 
     fun save(dir: File, error: Throwable, version: String, at: Long = System.currentTimeMillis()) {

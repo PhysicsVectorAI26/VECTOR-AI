@@ -50,7 +50,7 @@ private class Step(val title: String, val text: String, val next: String = "Next
 
 @Composable
 fun Welcome(settings: Settings, gemini: GeminiLive, onDone: () -> Unit) {
-    val name = settings.companionName.ifBlank { "Orbit" }
+    val name = settings.companionName.ifBlank { "VECTOR" }
     val steps = listOf(
         Step(
             "Hi, I'm $name.",
@@ -75,7 +75,7 @@ fun Welcome(settings: Settings, gemini: GeminiLive, onDone: () -> Unit) {
         ),
         Step(
             "All set!",
-            "Tap my eyes to talk, or just say \"Hey Orby\". Double-tap to put me to sleep, and " +
+            "Tap my eyes to talk, or just say \"Hey VECTOR\". Double-tap to put me to sleep, and " +
                 "press and hold for settings.",
             next = "Say hello"
         )

@@ -1018,12 +1018,8 @@ class GeminiLive(
 
     // The personality from settings, plus what Orbit needs to know about right now
     private fun instructions() = buildString {
-        append("Your name is ${settings.companionName.trim().ifBlank { "Orbit" }}. ")
-        append(
-            "People call you Orbit or Orby. \"Orby\" isn't a real word, so it often comes through as " +
-                "\"or B\", \"a or b\", \"hi or B\", \"Orbie\" or \"Aubrey\": when you hear anything " +
-                "like that, it's just your name, never a question about options. "
-        )
+        append("Your name is ${settings.companionName.trim().ifBlank { "VECTOR" }}. ")
+        append("Your name is VECTOR. People call you VECTOR. When they say VECTOR, they are addressing you. ")
         append(settings.personality)
         append("\n\n$TRUTHFUL")
         if (wokenByName) {

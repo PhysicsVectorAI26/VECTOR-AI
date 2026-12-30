@@ -106,7 +106,7 @@ fun OrbitPage(
     onHatch: () -> Unit,
     onTryMove: (IdleMove) -> Unit
 ) {
-    val name = settings.companionName.ifBlank { "Orbit" }
+    val name = settings.companionName.ifBlank { "VECTOR" }
     if (!gemini.hasKey()) {
         InfoCard("No Gemini key yet", "$name needs a free key to talk. Add it on the Device page.")
     }
@@ -310,7 +310,7 @@ private fun SoundsAndHabits(
     gestures: Gestures,
     onTryMove: (IdleMove) -> Unit
 ) {
-    val name = settings.companionName.ifBlank { "Orbit" }
+    val name = settings.companionName.ifBlank { "VECTOR" }
     var gestureStatus by remember { mutableStateOf(gestures.status) }
     LaunchedEffect(Unit) {
         while (true) {
@@ -364,7 +364,7 @@ private fun SoundsAndHabits(
 
 @Composable
 private fun WeatherSettings(settings: Settings, weather: Weather) {
-    val name = settings.companionName.ifBlank { "Orbit" }
+    val name = settings.companionName.ifBlank { "VECTOR" }
     var town by remember { mutableStateOf(settings.weatherTown) }
     var result by remember { mutableStateOf("") }
     var weatherStatus by remember { mutableStateOf(weather.status) }
@@ -417,7 +417,7 @@ private fun WeatherSettings(settings: Settings, weather: Weather) {
 
 @Composable
 private fun OwnLife(settings: Settings, life: InnerLife, onHatch: () -> Unit) {
-    val name = settings.companionName.ifBlank { "Orbit" }
+    val name = settings.companionName.ifBlank { "VECTOR" }
     var lifeStatus by remember { mutableStateOf(life.status) }
     LaunchedEffect(Unit) {
         while (true) {
@@ -483,7 +483,7 @@ fun EyesPage(settings: Settings) {
 
 @Composable
 fun MusicPage(settings: Settings, player: MusicControl) {
-    val name = settings.companionName.ifBlank { "Orbit" }
+    val name = settings.companionName.ifBlank { "VECTOR" }
     var access by remember { mutableStateOf(player.hasAccess()) }
     var nowOn by remember { mutableStateOf(player.describe()) }
     var installed by remember { mutableStateOf(player.installedApps()) }
@@ -586,7 +586,7 @@ fun MusicPage(settings: Settings, player: MusicControl) {
 
 @Composable
 fun PrivacyPage(settings: Settings, people: People, calendar: DayCalendar) {
-    val name = settings.companionName.ifBlank { "Orbit" }
+    val name = settings.companionName.ifBlank { "VECTOR" }
     val askCalendar = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
         settings.calendarOn = ok
     }
@@ -757,7 +757,7 @@ fun PrivacyPage(settings: Settings, people: People, calendar: DayCalendar) {
 
 @Composable
 private fun KnowWhosWho(settings: Settings, people: People) {
-    val name = settings.companionName.ifBlank { "Orbit" }
+    val name = settings.companionName.ifBlank { "VECTOR" }
     var peopleStatus by remember { mutableStateOf(people.status) }
     var meetingNow by remember { mutableStateOf(false) }
     var newPerson by remember { mutableStateOf("") }

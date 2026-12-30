@@ -116,11 +116,20 @@ fun reminderDue(what: String) = "(A reminder the person asked you for is due rig
 // survives restarts. Values are Compose state, so the screen and eyes update instantly.
 class Settings(context: Context) {
     private val prefs = context.getSharedPreferences("companion_settings", Context.MODE_PRIVATE)
+    init {
+        if (prefs.getString("companionName", null) == "Orbit") {
+            prefs.edit { putString("companionName", "VECTOR") }
+        }
+        if (prefs.getString("wakePhrase", null) == "orbit, orby") {
+            prefs.edit { putString("wakePhrase", "vector") }
+        }
+    }
+
 
     var apiKey by secret("apiKey")                    // sealed with the Keystore; blank = local.properties key
     var voice by text("voice", "Puck")
     var personality by text("personality", DEFAULT_PERSONALITY)
-    var companionName by text("companionName", "Orbit")  // what it's called
+    var companionName by text("companionName", "VECTOR")  // what it's called
     var captions by switch("captions", false)         // show what it says at the bottom
     var showHints by switch("showHints", true)        // the small hint/status text at the bottom
     var voiceThreshold by number("voiceThreshold", 0.1f)  // how loud counts as talking
@@ -133,7 +142,7 @@ class Settings(context: Context) {
     var greetAfter by number("greetAfter", 10f)       // minutes away before it greets you
     var wakeWordOn by switch("wakeWordOn", false)     // start talking by saying the wake phrase
     var vision by switch("vision", true)              // may take a photo when you ask it to look
-    var wakePhrase by text("wakePhrase", "orbit, orby")  // wake words, separated by commas
+    var wakePhrase by text("wakePhrase", "vector")  // wake words, separated by commas
     var fastWake by switch("fastWake", true)         // Orbit's own trained ear for its name (faster)
     var connectEarly by switch("connectEarly", true) // connect to Google as you start talking to it
     var earThreshold by number("earThreshold", 0.5f)  // how sure the fast ear must be (learned from your voice)

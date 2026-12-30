@@ -54,7 +54,7 @@ class InnerLife(private val settings: Settings, private val currentKey: () -> St
     }
 
     private fun homeworkPrompt() = buildString {
-        append("You are ${settings.companionName.ifBlank { "Orbit" }}, a small desktop companion: ")
+        append("You are ${settings.companionName.ifBlank { "VECTOR" }}, a small desktop companion: ")
         append("two round eyes on a phone screen on someone's desk. ")
         append("Between conversations you have your own little life, and today it's homework time.\n\n")
         if (settings.hobby.isBlank()) {

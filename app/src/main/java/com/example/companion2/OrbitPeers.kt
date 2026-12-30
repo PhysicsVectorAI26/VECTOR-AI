@@ -126,7 +126,7 @@ class OrbitPeers(
         while (isBusy() && System.currentTimeMillis() < waitUntil && running.get()) {
             Thread.sleep(200)
         }
-        val myName = settings.companionName.trim().ifBlank { "Orbit" }
+        val myName = settings.companionName.trim().ifBlank { "VECTOR" }
         val convoId = UUID.randomUUID().toString().take(8)
         val history = mutableListOf<String>()
         var peer = initialPeer
@@ -214,7 +214,7 @@ class OrbitPeers(
         val payload = JSONObject()
             .put("type", "line")
             .put("fromId", selfId)
-            .put("fromName", settings.companionName.trim().ifBlank { "Orbit" })
+            .put("fromName", settings.companionName.trim().ifBlank { "VECTOR" })
             .put("fromVoice", settings.voice)
             .put("seesPerson", seesPerson())
             .put("convoId", convoId)
@@ -304,8 +304,8 @@ class OrbitPeers(
         val key = geminiKey().trim()
         if (key.isBlank()) return JSONObject().put("ok", false).put("reason", "no_key")
 
-        val myName = settings.companionName.trim().ifBlank { "Orbit" }
-        val fromName = req.optString("fromName", "Orbit").ifBlank { "Orbit" }
+        val myName = settings.companionName.trim().ifBlank { "VECTOR" }
+        val fromName = req.optString("fromName", "VECTOR").ifBlank { "VECTOR" }
         val peerSees = req.optBoolean("seesPerson", false)
         val historyArr = req.optJSONArray("history") ?: JSONArray()
         val prompt = buildString {
@@ -394,7 +394,7 @@ class OrbitPeers(
                     val payload = encodeBeacon(
                         Beacon(
                             id = selfId,
-                            name = settings.companionName.trim().ifBlank { "Orbit" },
+                            name = settings.companionName.trim().ifBlank { "VECTOR" },
                             voice = settings.voice,
                             port = listenPort,
                             seesPerson = seesPerson(),
@@ -458,7 +458,7 @@ class OrbitPeers(
             if (id.isBlank() || id == selfId || port !in 1..65535) null
             else Beacon(
                 id = id,
-                name = obj.optString("name", "Orbit").ifBlank { "Orbit" },
+                name = obj.optString("name", "VECTOR").ifBlank { "VECTOR" },
                 voice = obj.optString("voice", "Puck").ifBlank { "Puck" },
                 port = port,
                 seesPerson = obj.optBoolean("seesPerson", false),
