@@ -122,22 +122,25 @@ jobs:
           cp app/build/outputs/apk/release/app-release.apk "VECTOR-$version.apk"
           echo "APK=VECTOR-$version.apk" >> "$GITHUB_ENV"
 
-      # An update only installs over the previous version if it's signed with the same key
-      - name: Check it's signed with the same key as v0.1.0
-        env:
-          GH_TOKEN: ${{ github.token }}
+      # Verify compatibility with the original ORBIT v0.1.0 signing certificate
+      - name: Verify original ORBIT signing certificate
         run: |
           tools=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
-          digest() { "$tools/apksigner" verify --print-certs "$1" | grep -m1 'SHA-256 digest' | sed 's/.*: //'; }
-          gh release download v0.1.0 --pattern '*.apk' --dir "$RUNNER_TEMP/v0.1.0"
-          new=$(digest "$APK")
-          old=$(digest "$(ls "$RUNNER_TEMP"/v0.1.0/*.apk | head -1)")
-          echo "This build: $new"
-          echo "v0.1.0:     $old"
-          if [ -z "$new" ] || [ "$new" != "$old" ]; then
-            echo "::error::This APK isn't signed with the same key as v0.1.0, so it wouldn't install over it"
+          digest() {
+            "$tools/apksigner" verify --print-certs "$1" |
+              grep -m1 'certificate SHA-256 digest:' |
+              sed 's/.*: //' |
+              tr '[:upper:]' '[:lower:]'
+          }
+          expected="d7262cff87c918e274dee655b8b7b0609cca8c645121f173119694fbac774b9f"
+          actual=$(digest "$APK")
+          echo "Original ORBIT certificate: $expected"
+          echo "New VECTOR certificate:     $actual"
+          if [ -z "$actual" ] || [ "$actual" != "$expected" ]; then
+            echo "::error::Signing certificate mismatch. Update compatibility is not verified."
             exit 1
           fi
+          echo "Signing certificate matches original ORBIT."
 
       - name: Upload the APK
         uses: actions/upload-artifact@v4
