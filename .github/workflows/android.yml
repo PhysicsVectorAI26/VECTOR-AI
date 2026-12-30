@@ -111,10 +111,10 @@ jobs:
 
       - name: Signed release APK
         env:
-          ORBIT_KEYSTORE_FILE: ${{ runner.temp }}/vector-release.jks
-          ORBIT_KEYSTORE_PASSWORD: ${{ secrets.VECTOR_KEYSTORE_PASSWORD }}
-          ORBIT_KEY_ALIAS: ${{ secrets.VECTOR_KEY_ALIAS }}
-          ORBIT_KEY_PASSWORD: ${{ secrets.VECTOR_KEY_PASSWORD }}
+          VECTOR_KEYSTORE_FILE: ${{ runner.temp }}/vector-release.jks
+          VECTOR_KEYSTORE_PASSWORD: ${{ secrets.VECTOR_KEYSTORE_PASSWORD }}
+          VECTOR_KEY_ALIAS: ${{ secrets.VECTOR_KEY_ALIAS }}
+          VECTOR_KEY_PASSWORD: ${{ secrets.VECTOR_KEY_PASSWORD }}
         run: |
           chmod +x gradlew
           ./gradlew assembleRelease --stacktrace
@@ -122,25 +122,29 @@ jobs:
           cp app/build/outputs/apk/release/app-release.apk "VECTOR-$version.apk"
           echo "APK=VECTOR-$version.apk" >> "$GITHUB_ENV"
 
-      # Verify compatibility with the original ORBIT v0.1.0 signing certificate
-      - name: Verify original ORBIT signing certificate
+      # Verify the APK is signed with the permanent VECTOR release key.
+      - name: Verify VECTOR signing certificate
         run: |
           tools=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
-          digest() {
-            "$tools/apksigner" verify --print-certs "$1" |
-              grep -m1 'certificate SHA-256 digest:' |
-              sed 's/.*: //' |
-              tr '[:upper:]' '[:lower:]'
-          }
-          expected="d7262cff87c918e274dee655b8b7b0609cca8c645121f173119694fbac774b9f"
-          actual=$(digest "$APK")
-          echo "Original ORBIT certificate: $expected"
-          echo "New VECTOR certificate:     $actual"
+
+          "$tools/apksigner" verify --verbose "$APK"
+
+          actual=$("$tools/apksigner" verify --print-certs "$APK" |
+            grep -m1 'certificate SHA-256 digest:' |
+            sed 's/.*: //' |
+            tr '[:upper:]' '[:lower:]')
+
+          expected="3631699a96b8ee55e9b4b47ebcb571cb436b4648f1053dbb4e1880ef5a4e932f"
+
+          echo "Expected VECTOR certificate: $expected"
+          echo "Actual APK certificate:      $actual"
+
           if [ -z "$actual" ] || [ "$actual" != "$expected" ]; then
-            echo "::error::Signing certificate mismatch. Update compatibility is not verified."
+            echo "::error::APK is not signed with the expected VECTOR release certificate."
             exit 1
           fi
-          echo "Signing certificate matches original ORBIT."
+
+          echo "VECTOR signing certificate verified."
 
       - name: Upload the APK
         uses: actions/upload-artifact@v4

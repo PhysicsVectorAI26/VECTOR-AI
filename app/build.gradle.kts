@@ -20,7 +20,7 @@ android {
 
     defaultConfig {
         // The app's permanent identity on Android (never change it after release: updates must match)
-        applicationId = "io.github.dinosaurmike.orbit"
+        applicationId = "com.physicsvectorai.vector"
         minSdk = 28
         targetSdk = 37
         versionCode = 6          // raise by 1 for every release
@@ -30,17 +30,17 @@ android {
     }
 
     // Release signing: the same key every time, so each update installs over the last one (and keeps
-    // Orbit's memories and settings). The key never lives in this repository: GitHub Actions puts it
+    // VECTOR's memories and settings). The key never lives in this repository: GitHub Actions puts it
     // in place from encrypted secrets (see .github/workflows/android.yml); on your own computer you
     // can point these at your copy. Without them, release builds are simply left unsigned.
-    val releaseKeystore = System.getenv("ORBIT_KEYSTORE_FILE")
+    val releaseKeystore = System.getenv("VECTOR_KEYSTORE_FILE")
     signingConfigs {
         if (releaseKeystore != null) {
             create("release") {
                 storeFile = file(releaseKeystore)
-                storePassword = System.getenv("ORBIT_KEYSTORE_PASSWORD")
-                keyAlias = System.getenv("ORBIT_KEY_ALIAS")
-                keyPassword = System.getenv("ORBIT_KEY_PASSWORD")
+                storePassword = System.getenv("VECTOR_KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("VECTOR_KEY_ALIAS")
+                keyPassword = System.getenv("VECTOR_KEY_PASSWORD")
             }
         }
     }
