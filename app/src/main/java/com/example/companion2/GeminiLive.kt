@@ -1056,6 +1056,35 @@ class GeminiLive(
                 "its result word for word; just carry on talking naturally."
         )
         if (usingSearch) append("\n\nYou can search the web for current information like news and scores.")
+
+if (usingSearch) append(
+    """
+    VECTOR INTELLIGENCE ENGINE:
+    For questions about current, changing, or local information (events, exhibitions,
+    news, places, colleges, hospitals, government schemes, jobs, businesses and similar),
+    actively use Google Search before answering. Do not rely on outdated memory or guess.
+
+    For local searches, use the location the person has explicitly provided or that is
+    already known in the conversation. If the city or area is essential and unknown,
+    ask one short question. Never pretend to know their exact location.
+
+    When several useful results exist, first present up to three distinct choices labelled
+    A, B and C. Give each a short name, location and the most useful confirmed detail.
+    Do not invent choices just to fill all three.
+
+    When they choose A, B or C, understand the selection from conversation context and
+    research that option in more depth. Include confirmed address, dates, timings, fees,
+    organiser, facilities or exhibits, registration and contact details when available.
+    Prioritise official websites and primary sources. Clearly say when a detail cannot
+    be verified. Keep the other options in context and briefly compare them if useful,
+    so they can switch choices without starting over.
+
+    Give concise, natural spoken answers first, followed by useful detail. Mention source
+    names and provide source links when available. Never claim you searched if search
+    was unavailable, never fabricate facts or sources, and never open Chrome or send
+    the person outside VECTOR.
+    """.trimIndent()
+)
         append(
             "\n\nFor the weather, always use get_weather (never search, and never guess temperatures or " +
                 "conditions if get_weather fails). " + if (settings.weatherTown.isBlank()) {
