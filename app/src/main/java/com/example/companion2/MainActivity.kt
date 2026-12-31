@@ -145,6 +145,7 @@ class MainActivity : ComponentActivity() {
     private fun allowed(permission: String) =
         ContextCompat.checkSelfPermission(this, permission) == PackageManager.PERMISSION_GRANTED
 
+    @SuppressLint("MissingPermission")
     private fun updateVectorLocation() {
         if (!allowed(Manifest.permission.ACCESS_FINE_LOCATION) &&
             !allowed(Manifest.permission.ACCESS_COARSE_LOCATION)) {
