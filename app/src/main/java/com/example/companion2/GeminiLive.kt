@@ -1338,14 +1338,15 @@ if (settings.webSearch) append(
     private fun researchIfNeeded(webSocket: WebSocket, words: String) {
         if (!settings.webSearch) return
         val question = words.trim()
-        if (question.length < 12) return
         val q = question.lowercase()
+        val shortLocationQuery = listOf("where am i", "my location", "my area").any { it in q }
+        if (question.length < 12 && !shortLocationQuery) return
         if (listOf("weather", "temperature", "forecast", "mausam").any { it in q }) return
         val signals = listOf(
             "abhi", "aaj", "today", "tomorrow", "now", "latest", "current",
             "this week", "upcoming", "happening", "event", "exhibition",
             "news", "vacancy", "job", "scheme", "near me", "hospital",
-            "college", "kahan", "where", "open now",
+            "college", "kahan", "where", "location", "my area", "where am i", "open now",
             "offer", "offers", "sale", "sales", "discount", "deal",
             "study", "admission", "admissions", "exam", "examination",
             "university", "scholarship", "workshop", "fair", "festival",
@@ -1368,10 +1369,20 @@ if (settings.webSearch) append(
                 lastResearchAt = now
 
                 val knownArea = settings.weatherTown.trim()
+                val spotParts = settings.weatherSpot.trim().split("|")
+                val coordinates = if (spotParts.size >= 3) "${spotParts[1]}, ${spotParts[2]}" else ""
+                val locationContext = when {
+                    coordinates.isNotBlank() ->
+                        "VECTOR's saved GPS coordinates are: $coordinates. Use them to identify the nearby locality/city through reverse geocoding and for nearby searches. Its saved area label is: $knownArea."
+                    knownArea.isNotBlank() && !knownArea.startsWith("GPS coordinates:") ->
+                        "VECTOR's GPS-detected current area is: $knownArea. Use this as the default location."
+                    else ->
+                        "VECTOR has no usable GPS location. If location is essential, ask the user for their city or area."
+                }
                 val prompt = """
                     Search the web for this question using current verified information:
                     "$question"
-                    ${if (knownArea.isNotBlank()) "VECTOR's GPS-detected current area is: $knownArea. Use this as the default location for local news, events, offers, sales, colleges and study updates." else "VECTOR does not currently have a GPS-detected area. If location is essential, ask the user for their city or area."}
+                    $locationContext
                     If the user explicitly names another location, use that instead.
                     Prefer nearby and relevant results, official college, university,
                     government and event sources. Check dates and whether information

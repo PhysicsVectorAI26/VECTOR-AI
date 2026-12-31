@@ -146,9 +146,11 @@ class MainActivity : ComponentActivity() {
         ContextCompat.checkSelfPermission(this, permission) == PackageManager.PERMISSION_GRANTED
 
     private fun updateVectorLocation() {
-        val fine = allowed(Manifest.permission.ACCESS_FINE_LOCATION)
-        val coarse = allowed(Manifest.permission.ACCESS_COARSE_LOCATION)
-        if (!fine && !coarse) return
+        if (!allowed(Manifest.permission.ACCESS_FINE_LOCATION) &&
+            !allowed(Manifest.permission.ACCESS_COARSE_LOCATION)) {
+            Log.w("VECTOR", "Location permission not granted")
+            return
+        }
 
         try {
             val client = LocationServices.getFusedLocationProviderClient(this)
@@ -156,34 +158,59 @@ class MainActivity : ComponentActivity() {
                 Priority.PRIORITY_BALANCED_POWER_ACCURACY,
                 CancellationTokenSource().token
             ).addOnSuccessListener { location ->
-                if (location == null) return@addOnSuccessListener
-                thread(name = "VECTOR-location") {
-                    try {
-                        val geocoder = Geocoder(this, Locale.getDefault())
-                        @Suppress("DEPRECATION")
-                        val address = geocoder.getFromLocation(
-                            location.latitude, location.longitude, 1
-                        )?.firstOrNull()
-                        val town = address?.let {
-                            listOfNotNull(it.subLocality, it.locality, it.subAdminArea,
-                                it.adminArea, it.countryName).distinct().joinToString(", ")
-                        }?.takeIf { it.isNotBlank() } ?: return@thread
-
-                        runOnUiThread {
-                            settings.weatherTown = town
-                            settings.weatherSpot =
-                                "$town|${location.latitude}|${location.longitude}"
-                            Log.i("VECTOR", "Current area updated: $town")
+                if (location != null) {
+                    saveVectorLocation(location)
+                } else {
+                    Log.w("VECTOR", "Current location unavailable; trying last known location")
+                    client.lastLocation
+                        .addOnSuccessListener { last ->
+                            if (last != null) saveVectorLocation(last)
+                            else Log.w("VECTOR", "Current and last known location are both null")
                         }
-                    } catch (e: Exception) {
-                        Log.w("VECTOR", "Could not identify current area", e)
-                    }
+                        .addOnFailureListener {
+                            Log.w("VECTOR", "Last known location failed", it)
+                        }
                 }
             }.addOnFailureListener {
-                Log.w("VECTOR", "Location request failed", it)
+                Log.w("VECTOR", "Current location request failed", it)
             }
-        } catch (e: SecurityException) {
-            Log.w("VECTOR", "Location permission unavailable", e)
+        } catch (e: Exception) {
+            Log.w("VECTOR", "Location request could not start", e)
+        }
+    }
+
+    private fun saveVectorLocation(location: android.location.Location) {
+        thread(name = "VECTOR-location") {
+            val coordinates = "${location.latitude}, ${location.longitude}"
+            try {
+                val geocoder = Geocoder(this, Locale.getDefault())
+                @Suppress("DEPRECATION")
+                val address = geocoder.getFromLocation(
+                    location.latitude, location.longitude, 1
+                )?.firstOrNull()
+
+                val town = address?.let {
+                    listOfNotNull(
+                        it.subLocality, it.locality, it.subAdminArea,
+                        it.adminArea, it.countryName
+                    ).distinct().joinToString(", ")
+                }?.takeIf { it.isNotBlank() } ?: "GPS coordinates: $coordinates"
+
+                runOnUiThread {
+                    settings.weatherTown = town
+                    settings.weatherSpot =
+                        "$town|${location.latitude}|${location.longitude}"
+                    Log.i("VECTOR", "Location saved: $town ($coordinates)")
+                }
+            } catch (e: Exception) {
+                runOnUiThread {
+                    val town = "GPS coordinates: $coordinates"
+                    settings.weatherTown = town
+                    settings.weatherSpot =
+                        "$town|${location.latitude}|${location.longitude}"
+                    Log.w("VECTOR", "Address lookup failed; coordinates saved", e)
+                }
+            }
         }
     }
 
