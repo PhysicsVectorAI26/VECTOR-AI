@@ -89,6 +89,9 @@ class GeminiLive(
     // the combination, this switches off and we connect again without search.
     @Volatile private var searchAccepted = true
     @Volatile private var usingSearch = false
+    @Volatile private var researchSequence = 0
+    @Volatile private var lastResearchQuestion = ""
+    @Volatile private var lastResearchAt = 0L
 
     // Memory notes as numbered for Gemini at the start of this conversation (for "forget")
     @Volatile private var notesAtStart: List<String> = emptyList()
@@ -288,7 +291,7 @@ class GeminiLive(
         if (greet != null) greeting = greet
         status = "Connecting…"
         speaker.beginConversation(call = settings.allowInterrupt)
-        usingSearch = settings.webSearch && searchAccepted
+        usingSearch = false
         usingNatural = settings.naturalTalk && naturalAccepted
         val url = "wss://generativelanguage.googleapis.com/ws/" +
             "google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent"
@@ -339,7 +342,7 @@ class GeminiLive(
         warm = true
         wokenByName = true  // it's expecting its name, so the instructions say "no greeting"
         connectStartedAt = now
-        usingSearch = settings.webSearch && searchAccepted
+        usingSearch = false
         usingNatural = settings.naturalTalk && naturalAccepted
         val url = "wss://generativelanguage.googleapis.com/ws/" +
             "google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent"
@@ -982,7 +985,7 @@ class GeminiLive(
             )
         }
         if (functions.length() > 0) tools.put(JSONObject().put("functionDeclarations", functions))
-        if (usingSearch) tools.put(JSONObject().put("googleSearch", JSONObject()))
+
 
         val setup = JSONObject()
             .put("model", "models/$GEMINI_MODEL")
@@ -1055,9 +1058,9 @@ class GeminiLive(
             "\n\nYour tools work silently in the background. Never say a tool's name, its settings or " +
                 "its result word for word; just carry on talking naturally."
         )
-        if (usingSearch) append("\n\nYou can search the web for current information like news and scores.")
+        if (settings.webSearch) append("\n\nYou can search the web for current information like news and scores.")
 
-if (usingSearch) append(
+if (settings.webSearch) append(
     """
     VECTOR INTELLIGENCE ENGINE:
     For questions about current, changing, or local information (events, exhibitions,
@@ -1306,6 +1309,7 @@ if (usingSearch) append(
         content.optJSONObject("inputTranscription")?.optString("text")?.let { words ->
             addToTranscript("Them", words)
             ConvoLog.heard(words)
+            researchIfNeeded(webSocket, words)
             if (words.isNotBlank()) {  // real words, not just a noise: now it waits for the reply
                 lastActivity = System.currentTimeMillis()
                 if (!speaker.busy()) waitingForReply = true
@@ -1330,6 +1334,65 @@ if (usingSearch) append(
     }
 
     // Sends Orbit a typed message, as if you'd said it (used for the greeting)
+
+    private fun researchIfNeeded(webSocket: WebSocket, words: String) {
+        if (!settings.webSearch) return
+        val question = words.trim()
+        if (question.length < 12) return
+        val q = question.lowercase()
+        if (listOf("weather", "temperature", "forecast", "mausam").any { it in q }) return
+        val signals = listOf(
+            "abhi", "aaj", "today", "tomorrow", "now", "latest", "current",
+            "this week", "upcoming", "happening", "event", "exhibition",
+            "news", "vacancy", "job", "scheme", "near me", "hospital",
+            "college", "kahan", "where", "open now"
+        )
+        if (signals.none { it in q }) return
+
+        val sequence = synchronized(this) {
+            researchSequence++
+            researchSequence
+        }
+
+        thread(name = "VECTOR-research", isDaemon = true) {
+            try {
+                Thread.sleep(1100)
+                if (sequence != researchSequence || webSocket != socket || !ready) return@thread
+                val now = System.currentTimeMillis()
+                if (question == lastResearchQuestion && now - lastResearchAt < 15000) return@thread
+                lastResearchQuestion = question
+                lastResearchAt = now
+
+                val prompt = """
+                    Search the web for this question using current verified information:
+                    "$question"
+                    Use the city or area stated in the question. Prefer official sources.
+                    Give up to three choices A, B and C when useful. Include only verified
+                    details, source names and direct URLs. Never invent results.
+                """.trimIndent()
+
+                val result = try {
+                    GeminiText.ask(currentKey(), prompt, withSearch = true)
+                } catch (e: Exception) {
+                    Log.w("VECTOR", "Background research failed", e)
+                    null
+                }
+
+                if (webSocket != socket || !ready) return@thread
+                val context = if (result.isNullOrBlank()) {
+                    "VECTOR RESEARCH RESULT: Web search failed. Tell the user honestly; do not guess."
+                } else {
+                    "VECTOR RESEARCH RESULT for the user's question:\n" +
+                        result.take(7000) +
+                        "\nUse these findings to answer naturally and mention sources. This is research context, not a new user request."
+                }
+                say(webSocket, context)
+            } catch (e: Exception) {
+                Log.w("VECTOR", "Research worker error", e)
+            }
+        }
+    }
+
     private fun say(webSocket: WebSocket, text: String) {
         val turn = JSONObject()
             .put("role", "user")
