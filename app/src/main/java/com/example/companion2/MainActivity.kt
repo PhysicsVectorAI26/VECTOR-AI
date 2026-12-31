@@ -153,6 +153,8 @@ class MainActivity : ComponentActivity() {
         }
 
         try {
+            if (!allowed(Manifest.permission.ACCESS_FINE_LOCATION) &&
+                !allowed(Manifest.permission.ACCESS_COARSE_LOCATION)) return
             val client = LocationServices.getFusedLocationProviderClient(this)
             client.getCurrentLocation(
                 Priority.PRIORITY_BALANCED_POWER_ACCURACY,
@@ -162,6 +164,8 @@ class MainActivity : ComponentActivity() {
                     saveVectorLocation(location)
                 } else {
                     Log.w("VECTOR", "Current location unavailable; trying last known location")
+                    if (!allowed(Manifest.permission.ACCESS_FINE_LOCATION) &&
+                        !allowed(Manifest.permission.ACCESS_COARSE_LOCATION)) return@addOnSuccessListener
                     client.lastLocation
                         .addOnSuccessListener { last ->
                             if (last != null) saveVectorLocation(last)
