@@ -1345,7 +1345,11 @@ if (settings.webSearch) append(
             "abhi", "aaj", "today", "tomorrow", "now", "latest", "current",
             "this week", "upcoming", "happening", "event", "exhibition",
             "news", "vacancy", "job", "scheme", "near me", "hospital",
-            "college", "kahan", "where", "open now"
+            "college", "kahan", "where", "open now",
+            "offer", "offers", "sale", "sales", "discount", "deal",
+            "study", "admission", "admissions", "exam", "examination",
+            "university", "scholarship", "workshop", "fair", "festival",
+            "campus", "result", "routine", "syllabus"
         )
         if (signals.none { it in q }) return
 
@@ -1363,12 +1367,16 @@ if (settings.webSearch) append(
                 lastResearchQuestion = question
                 lastResearchAt = now
 
+                val knownArea = settings.weatherTown.trim()
                 val prompt = """
                     Search the web for this question using current verified information:
                     "$question"
-                    Use the city or area stated in the question. Prefer official sources.
-                    Give up to three choices A, B and C when useful. Include only verified
-                    details, source names and direct URLs. Never invent results.
+                    ${if (knownArea.isNotBlank()) "VECTOR's GPS-detected current area is: $knownArea. Use this as the default location for local news, events, offers, sales, colleges and study updates." else "VECTOR does not currently have a GPS-detected area. If location is essential, ask the user for their city or area."}
+                    If the user explicitly names another location, use that instead.
+                    Prefer nearby and relevant results, official college, university,
+                    government and event sources. Check dates and whether information
+                    is still current. Give up to three choices A, B and C when useful.
+                    Include source names and direct URLs. Never invent results.
                 """.trimIndent()
 
                 val result = try {

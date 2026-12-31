@@ -3,6 +3,11 @@ package com.example.companion2
 import androidx.core.content.edit
 import android.annotation.SuppressLint
 import android.Manifest
+import android.location.Geocoder
+import java.util.Locale
+import com.google.android.gms.location.LocationServices
+import com.google.android.gms.location.Priority
+import com.google.android.gms.tasks.CancellationTokenSource
 import android.content.Intent
 import android.content.pm.ActivityInfo
 import android.content.pm.PackageManager
@@ -133,10 +138,54 @@ class MainActivity : ComponentActivity() {
             if (asleep) return@registerForActivityResult
             if (results[Manifest.permission.CAMERA] == true) startCamera()
             if (results[Manifest.permission.RECORD_AUDIO] == true) mic.start()
+            if (allowed(Manifest.permission.ACCESS_FINE_LOCATION) ||
+                allowed(Manifest.permission.ACCESS_COARSE_LOCATION)) updateVectorLocation()
         }
 
     private fun allowed(permission: String) =
         ContextCompat.checkSelfPermission(this, permission) == PackageManager.PERMISSION_GRANTED
+
+    private fun updateVectorLocation() {
+        val fine = allowed(Manifest.permission.ACCESS_FINE_LOCATION)
+        val coarse = allowed(Manifest.permission.ACCESS_COARSE_LOCATION)
+        if (!fine && !coarse) return
+
+        try {
+            val client = LocationServices.getFusedLocationProviderClient(this)
+            client.getCurrentLocation(
+                Priority.PRIORITY_BALANCED_POWER_ACCURACY,
+                CancellationTokenSource().token
+            ).addOnSuccessListener { location ->
+                if (location == null) return@addOnSuccessListener
+                thread(name = "VECTOR-location") {
+                    try {
+                        val geocoder = Geocoder(this, Locale.getDefault())
+                        @Suppress("DEPRECATION")
+                        val address = geocoder.getFromLocation(
+                            location.latitude, location.longitude, 1
+                        )?.firstOrNull()
+                        val town = address?.let {
+                            listOfNotNull(it.subLocality, it.locality, it.subAdminArea,
+                                it.adminArea, it.countryName).distinct().joinToString(", ")
+                        }?.takeIf { it.isNotBlank() } ?: return@thread
+
+                        runOnUiThread {
+                            settings.weatherTown = town
+                            settings.weatherSpot =
+                                "$town|${location.latitude}|${location.longitude}"
+                            Log.i("VECTOR", "Current area updated: $town")
+                        }
+                    } catch (e: Exception) {
+                        Log.w("VECTOR", "Could not identify current area", e)
+                    }
+                }
+            }.addOnFailureListener {
+                Log.w("VECTOR", "Location request failed", it)
+            }
+        } catch (e: SecurityException) {
+            Log.w("VECTOR", "Location permission unavailable", e)
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -330,8 +379,14 @@ class MainActivity : ComponentActivity() {
         gemini.onCommand = { name, args -> runOnUiThread { voiceCommand(name, args) } }
 
         if (allowed(Manifest.permission.CAMERA)) startCamera()
-        val missing = listOf(Manifest.permission.CAMERA, Manifest.permission.RECORD_AUDIO)
-            .filterNot { allowed(it) }
+        if (allowed(Manifest.permission.ACCESS_FINE_LOCATION) ||
+            allowed(Manifest.permission.ACCESS_COARSE_LOCATION)) updateVectorLocation()
+        val missing = listOf(
+            Manifest.permission.CAMERA,
+            Manifest.permission.RECORD_AUDIO,
+            Manifest.permission.ACCESS_FINE_LOCATION,
+            Manifest.permission.ACCESS_COARSE_LOCATION
+        ).filterNot { allowed(it) }
         if (missing.isNotEmpty()) askForPermissions.launch(missing.toTypedArray())
 
         // Your voice goes to Gemini whenever a conversation is open
