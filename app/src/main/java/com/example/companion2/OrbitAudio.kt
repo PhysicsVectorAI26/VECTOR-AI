@@ -252,7 +252,7 @@ class OrbitAudio(private val context: Context) {
             val mine = ++generation
             thread(name = "soundscape") { synthesize(wanted, mine) }
         }
-        return "Playing $wanted (made by Orbit, no internet needed)"
+        return "Playing $wanted (made by VECTOR, no internet needed)"
     }
 
     private fun stopSoundscape() {

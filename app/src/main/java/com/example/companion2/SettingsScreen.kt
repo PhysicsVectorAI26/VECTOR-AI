@@ -990,7 +990,7 @@ fun ScreenSpotSettings(settings: Settings, neck: Neck, gemini: GeminiLive, onFin
         "Your screen",
         "So VECTOR can turn and look at your screen when you ask \"what do you think of this?\" " +
             "(with its own camera; nothing to install on the computer). Tap Find my screen, or say " +
-            "\"Orby, find my screen\": it looks around by itself (about a minute), turns to the " +
+            "\"VECTOR, find my screen\": it looks around by itself (about a minute), turns to the " +
             "screen, then asks you to fine-tune it by voice (\"a bit left\", \"up\", \"perfect\"). " +
             "It looks with the back camera (Device → Looking at your computer screen), so it can face you with the screen " +
             "behind or beside it. If your screen sits high, let it bow further forward (Look down, " +
@@ -1093,7 +1093,7 @@ fun ComputerSettings(settings: Settings, desk: DeskLink) {
         Text(
             when {
                 !settings.neckOn -> "Waiting for the neck (Device → Neck)."
-                !settings.screenSpotSet -> "Next: say \"Orby, find my screen\" (or Device → Neck → Find my screen)."
+                !settings.screenSpotSet -> "Next: say \"VECTOR, find my screen\" (or Device → Neck → Find my screen)."
                 else -> "✓ Ready: it knows where your screen is."
             },
             color = Accent
@@ -1235,8 +1235,9 @@ fun hourLabel(hour: Int) = when {
 @Composable
 fun AboutPage() {
     SettingTitle("VECTOR", "An AI buddy for the Department of Physics. Your phone is its face.")
-    Text("Made by Mike Warren (dinosaurmike) and contributors · MIT license", color = Muted)
-    Text("github.com/dinosaurmike/Orbit", color = Accent)
+    Text("Created by Ankit · Department of Physics", color = Muted)
+    Text("Based on Orbit by Mike Warren and contributors · MIT license", color = Muted)
+    Text("github.com/PhysicsVectorAI26/VECTOR-AI", color = Accent)
     Text(
         "Version ${BuildConfig.VERSION_NAME}",
         color = Muted
@@ -1262,7 +1263,7 @@ fun AboutPage() {
     Text("\"This is Sarah\": it learns her face (with Know who's who on)", color = Color.White)
     Text("\"What did we do this week?\": a little recap", color = Color.White)
     Text("\"My birthday is…\": it'll celebrate", color = Color.White)
-    Text("\"Hi Orby\" or \"Hey Orbit\": either name works", color = Color.White)
+    Text("\"Hi VECTOR\" or \"Hey VECTOR\": either name works", color = Color.White)
     Text("\"Don't say hi when I come back\": turn the greeting off (or back on)", color = Color.White)
 
     SettingTitle("Privacy", "What stays on the phone and what doesn't.")

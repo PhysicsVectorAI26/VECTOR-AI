@@ -149,7 +149,7 @@ fun OrbitPage(
     )
 
     SwitchSetting(
-        "Talk by saying \"Orby\"",
+        "Talk by saying \"VECTOR\"",
         "Listens for its name, on the phone only, with a small model trained just for its name " +
             "(other wake words download a free 40 MB speech model the first time). Or just tap the eyes.",
         settings.wakeWordOn
@@ -160,8 +160,8 @@ fun OrbitPage(
     if (settings.wakeWordOn) {
         SwitchSetting(
             "Fast ear for its name",
-            "A small model trained just for \"Orbit\", \"Orby\" and \"Or-bee\": it reacts the moment " +
-                "you finish saying the name. Turn off to use the slower speech recognizer instead " +
+            "The fast wake model recognizes the original Orbit wake words. " +
+                "VECTOR uses the slower speech recognizer, which listens after you finish saying the name. Turn off to use the slower speech recognizer instead " +
                 "(needed for other wake words).",
             settings.fastWake
         ) {
@@ -255,7 +255,7 @@ fun OrbitPage(
         LevelMeter(mic, settings.voiceThreshold)
         Slider(value = settings.voiceThreshold, onValueChange = { settings.voiceThreshold = it }, valueRange = 0.02f..0.5f)
         if (settings.wakeWordOn) {
-            SettingTitle("Wake words", "Separate them with commas, like \"orbit, orby\".")
+            SettingTitle("Wake words", "Separate them with commas, like \"VECTOR\".")
             OutlinedTextField(
                 value = settings.wakePhrase,
                 onValueChange = { settings.wakePhrase = it },
@@ -774,7 +774,7 @@ private fun KnowWhosWho(settings: Settings, people: People) {
     }
     SwitchSetting(
         "Know who's who",
-        "$name learns the faces in your home (\"Orby, this is Sarah\") and greets each by name. It keeps " +
+        "$name learns the faces in your home (\"VECTOR, this is Sarah\") and greets each by name. It keeps " +
             "a face \"fingerprint\" (numbers, not a photo) on the phone. Not a security system.",
         settings.peopleOn
     ) { on ->

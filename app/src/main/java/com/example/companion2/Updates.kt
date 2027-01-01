@@ -13,11 +13,11 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import org.json.JSONObject
 
-// Is there a newer Orbit? Once a day (or on demand) it asks GitHub for the latest release's
+// Is there a newer VECTOR? Once a day (or on demand) it asks GitHub for the latest release's
 // version number and APK asset (nothing about you is sent), and Settings → Device lets you
 // download and install it directly over this version.
-const val RELEASES_API = "https://api.github.com/repos/dinosaurmike/Orbit/releases/latest"
-const val RELEASES_PAGE = "https://github.com/dinosaurmike/Orbit/releases/latest"
+const val RELEASES_API = "https://api.github.com/repos/PhysicsVectorAI26/VECTOR-AI/releases/latest"
+const val RELEASES_PAGE = "https://github.com/PhysicsVectorAI26/VECTOR-AI/releases/latest"
 
 class Updates(private val settings: Settings, private val installed: String) {
     private val client = OkHttpClient.Builder().callTimeout(15, TimeUnit.SECONDS).build()
@@ -51,7 +51,7 @@ class Updates(private val settings: Settings, private val installed: String) {
             val request = Request.Builder().url(RELEASES_API)
                 .header("Accept", "application/vnd.github+json")
                 .header("Cache-Control", "no-cache")
-                .header("User-Agent", "Orbit-app")
+                .header("User-Agent", "VECTOR-app")
                 .build()
             client.newCall(request).execute().use { response ->
                 if (!response.isSuccessful) {
@@ -68,7 +68,7 @@ class Updates(private val settings: Settings, private val installed: String) {
                 }
             }
         } catch (e: Exception) {
-            Log.w("Orbit", "Couldn't check for updates", e)
+            Log.w("VECTOR", "Couldn't check for updates", e)
             CheckResult.Failed(e.message ?: e.javaClass.simpleName)
         }
     }
@@ -81,7 +81,7 @@ class Updates(private val settings: Settings, private val installed: String) {
         onProgress: (Int) -> Unit = {}
     ): File {
         val dir = File(context.cacheDir, "updates").apply { mkdirs() }
-        val target = File(dir, "orbit-$version.apk")
+        val target = File(dir, "VECTOR-$version.apk")
         // Remove older cached APKs so repeated updates don't fill the phone
         dir.listFiles()?.forEach { if (it != target) it.delete() }
         if (target.exists() && target.length() > 0L) {
@@ -89,11 +89,11 @@ class Updates(private val settings: Settings, private val installed: String) {
             return target
         }
 
-        val part = File(dir, "orbit-$version.apk.part")
+        val part = File(dir, "VECTOR-$version.apk.part")
         part.delete()
         val request = Request.Builder().url(apkUrl)
             .header("Accept", "application/octet-stream")
-            .header("User-Agent", "Orbit-app")
+            .header("User-Agent", "VECTOR-app")
             .build()
         downloadClient.newCall(request).execute().use { response ->
             if (!response.isSuccessful) throw IllegalStateException("Download failed (HTTP ${response.code})")
