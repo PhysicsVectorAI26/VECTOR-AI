@@ -207,11 +207,9 @@ object UpdateNotifications {
             android.content.pm.PackageManager.PERMISSION_GRANTED) return
 
         val manager = context.getSystemService(NotificationManager::class.java)
-        if (Build.VERSION.SDK_INT >= 26) {
-            manager.createNotificationChannel(
-                NotificationChannel(CHANNEL_ID, "VECTOR updates", NotificationManager.IMPORTANCE_DEFAULT)
-            )
-        }
+        manager.createNotificationChannel(
+            NotificationChannel(CHANNEL_ID, "VECTOR updates", NotificationManager.IMPORTANCE_DEFAULT)
+        )
         val launch = context.packageManager.getLaunchIntentForPackage(context.packageName)
             ?: return
         val pending = PendingIntent.getActivity(
