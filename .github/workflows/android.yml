@@ -153,11 +153,18 @@ jobs:
           path: ${{ env.APK }}
           retention-days: 30
 
-      - name: Attach it to the GitHub release
-        if: github.event_name == 'release'
+      - name: Publish VECTOR release and APK
+        if: github.event_name != 'pull_request'
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release upload "${{ github.event.release.tag_name }}" "$APK" --clobber
+        run: |
+          version=$(grep -oP 'versionName = "\K[^"]+' app/build.gradle.kts)
+          tag="v$version"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            gh release upload "$tag" "$APK" --clobber
+          else
+            gh release create "$tag" "$APK" --title "VECTOR $version" --notes "VECTOR $version release. See the VECTOR app for update information."
+          fi
 
       - name: Remove the signing key
         if: always()

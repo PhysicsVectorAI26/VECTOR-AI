@@ -1236,7 +1236,6 @@ fun hourLabel(hour: Int) = when {
 fun AboutPage() {
     SettingTitle("VECTOR", "An AI buddy for the Department of Physics. Your phone is its face.")
     Text("Created by Ankit · Department of Physics", color = Muted)
-    Text("Based on Orbit by Mike Warren and contributors · MIT license", color = Muted)
     Text("github.com/PhysicsVectorAI26/VECTOR-AI", color = Accent)
     Text(
         "Version ${BuildConfig.VERSION_NAME}",

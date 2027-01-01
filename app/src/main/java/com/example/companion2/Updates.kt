@@ -39,7 +39,7 @@ class Updates(private val settings: Settings, private val installed: String) {
         data class Failed(val message: String) : CheckResult()
     }
 
-    data class ReleaseInfo(val version: String, val apkUrl: String)
+    data class ReleaseInfo(val version: String, val apkUrl: String, val notes: String = "")
 
     // The newer version that's out, or null if this one is the latest (or it hasn't checked yet)
     fun available(): String? = settings.latestVersion.takeIf { isNewer(it, installed) }
@@ -52,7 +52,6 @@ class Updates(private val settings: Settings, private val installed: String) {
 
     // Checks GitHub immediately (ignoring the 24-hour cooldown); call from a background thread
     fun checkNow(now: Long = System.currentTimeMillis()): CheckResult {
-        settings.lastUpdateCheck = now
         return try {
             val request = Request.Builder().url(RELEASES_API)
                 .header("Accept", "application/vnd.github+json")
@@ -65,8 +64,10 @@ class Updates(private val settings: Settings, private val installed: String) {
                 }
                 val info = parseRelease(response.body?.string().orEmpty())
                     ?: return CheckResult.Failed("No valid release version found")
+                settings.lastUpdateCheck = now
                 settings.latestVersion = info.version
                 settings.latestApkUrl = info.apkUrl
+                settings.latestReleaseNotes = info.notes
                 if (isNewer(info.version, installed)) {
                     CheckResult.Available(info.version, info.apkUrl)
                 } else {
@@ -172,7 +173,7 @@ class Updates(private val settings: Settings, private val installed: String) {
                     }
                 }
             }
-            return ReleaseInfo(version, apkUrl)
+            return ReleaseInfo(version, apkUrl, root.optString("body").take(4000))
         }
 
         // "0.1.2" → [0, 1, 2]; null if it isn't a plain version number

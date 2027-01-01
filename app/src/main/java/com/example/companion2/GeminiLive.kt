@@ -1044,6 +1044,11 @@ class GeminiLive(
         val now = ZonedDateTime.now()
             .format(DateTimeFormatter.ofPattern("EEEE d MMMM yyyy, h:mm a (zzzz)", Locale.getDefault()))
         append("\n\nIt is currently $now.")
+        append("\n\nVECTOR APP VERSION: ${BuildConfig.VERSION_NAME}. ")
+        append("If asked about your app version, report this exact installed version. ")
+        append("Latest GitHub release known: ${settings.latestVersion.ifBlank { "not checked yet" }}. ")
+        append("Release notes: ${settings.latestReleaseNotes.ifBlank { "No release notes have been downloaded yet." }}. ")
+        append("Never invent update details. If release information is unavailable, say so honestly.")
         if (settings.expressions) {
             append(
                 "\n\nYou have expressive eyes. Call the express tool often and naturally while " +

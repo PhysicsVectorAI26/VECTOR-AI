@@ -223,6 +223,7 @@ class Settings(context: Context) {
     // Update notices: once a day (or on demand) it asks GitHub for the latest version & APK (see Updates.kt)
     var updateCheck by switch("updateCheck", true)
     var latestVersion by text("latestVersion", "")
+    var latestReleaseNotes by text("latestReleaseNotes", "")
     var lastNotifiedVersion by text("lastNotifiedVersion", "")
     var latestApkUrl by text("latestApkUrl", "")
     private var lastUpdateCheckText by text("lastUpdateCheck", "")

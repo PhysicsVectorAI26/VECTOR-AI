@@ -23,8 +23,8 @@ android {
         applicationId = "com.physicsvectorai.vector"
         minSdk = 28
         targetSdk = 37
-        versionCode = 8          // raise by 1 for every release
-        versionName = "2.0.2"    // what people see
+        versionCode = 9          // raise by 1 for every release
+        versionName = "2.0.3"    // what people see
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
