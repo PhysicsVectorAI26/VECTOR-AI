@@ -229,6 +229,10 @@ class MainActivity : ComponentActivity() {
         hideSystemBars()
 
         settings = Settings(this)
+        if (Build.VERSION.SDK_INT >= 33 &&
+            checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 2027)
+        }
         // GLaDOS mode: hanging upside down, so the screen turns over (before anything is drawn;
         // needs the settings, so it comes right after them)
         applyHanging()
@@ -440,7 +444,13 @@ class MainActivity : ComponentActivity() {
                 maybeDaydream()
                 // Is there a newer Orbit? (once a day, on its own thread)
                 if (settings.updateCheck && System.currentTimeMillis() - settings.lastUpdateCheck > 24 * 3_600_000L) {
-                    thread(name = "update-check") { updates.checkIfDue() }
+                    thread(name = "update-check") {
+                        when (val result = updates.checkIfDue()) {
+                            is Updates.CheckResult.Available ->
+                                UpdateNotifications.show(this@MainActivity, settings, result.version)
+                            else -> Unit
+                        }
+                    }
                 }
                 delay(30_000)
             }

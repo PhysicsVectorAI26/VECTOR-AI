@@ -1,6 +1,12 @@
 package com.example.companion2
 
 import android.content.Context
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.os.Build
+import androidx.core.app.NotificationCompat
+import androidx.core.app.NotificationManagerCompat
 import android.content.Intent
 import android.provider.Settings as AndroidSettings
 import android.util.Log
@@ -39,9 +45,9 @@ class Updates(private val settings: Settings, private val installed: String) {
     fun available(): String? = settings.latestVersion.takeIf { isNewer(it, installed) }
 
     // At most once a day; call from a background thread
-    fun checkIfDue(now: Long = System.currentTimeMillis()) {
-        if (!settings.updateCheck || now - settings.lastUpdateCheck < 24 * 3_600_000L) return
-        checkNow(now)
+    fun checkIfDue(now: Long = System.currentTimeMillis()): CheckResult? {
+        if (!settings.updateCheck || now - settings.lastUpdateCheck < 24 * 3_600_000L) return null
+        return checkNow(now)
     }
 
     // Checks GitHub immediately (ignoring the 24-hour cooldown); call from a background thread
@@ -185,6 +191,48 @@ class Updates(private val settings: Settings, private val installed: String) {
                 if (x != y) return x > y
             }
             return false
+        }
+    }
+}
+
+
+/** Posts one notification for each newly discovered VECTOR release. */
+object UpdateNotifications {
+    private const val CHANNEL_ID = "vector_updates"
+
+    fun show(context: Context, settings: Settings, version: String) {
+        if (settings.lastNotifiedVersion == version) return
+        if (Build.VERSION.SDK_INT >= 33 &&
+            context.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) !=
+            android.content.pm.PackageManager.PERMISSION_GRANTED) return
+
+        val manager = context.getSystemService(NotificationManager::class.java)
+        if (Build.VERSION.SDK_INT >= 26) {
+            manager.createNotificationChannel(
+                NotificationChannel(CHANNEL_ID, "VECTOR updates", NotificationManager.IMPORTANCE_DEFAULT)
+            )
+        }
+        val launch = context.packageManager.getLaunchIntentForPackage(context.packageName)
+            ?: return
+        val pending = PendingIntent.getActivity(
+            context, 2027, launch,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+        try {
+            NotificationManagerCompat.from(context).notify(
+                2027,
+                NotificationCompat.Builder(context, CHANNEL_ID)
+                    .setSmallIcon(R.mipmap.ic_launcher)
+                    .setContentTitle("VECTOR $version is available")
+                    .setContentText("A new VECTOR update is ready to download.")
+                    .setContentIntent(pending)
+                    .setAutoCancel(true)
+                    .setPriority(NotificationCompat.PRIORITY_DEFAULT)
+                    .build()
+            )
+            settings.lastNotifiedVersion = version
+        } catch (e: SecurityException) {
+            Log.w("VECTOR", "Update notification permission unavailable", e)
         }
     }
 }

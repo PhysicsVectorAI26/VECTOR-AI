@@ -223,6 +223,7 @@ class Settings(context: Context) {
     // Update notices: once a day (or on demand) it asks GitHub for the latest version & APK (see Updates.kt)
     var updateCheck by switch("updateCheck", true)
     var latestVersion by text("latestVersion", "")
+    var lastNotifiedVersion by text("lastNotifiedVersion", "")
     var latestApkUrl by text("latestApkUrl", "")
     private var lastUpdateCheckText by text("lastUpdateCheck", "")
     // Nearby Orbies on the same Wi-Fi (see OrbitPeers.kt)
