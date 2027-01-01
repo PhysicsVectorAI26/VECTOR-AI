@@ -85,7 +85,8 @@ object GeminiText {
             .build()
         client.newCall(request).execute().use { response ->
             if (!response.isSuccessful) {
-                Log.w("Orbit", "Gemini request refused (${response.code}), search=$withSearch")
+                val errorBody = response.body?.string().orEmpty()
+                Log.e("VECTOR", "Gemini API error: HTTP ${response.code}, search=$withSearch, model=${model(key)}, details=${errorBody.take(2000)}")
                 return null
             }
             val answer = JSONObject(response.body?.string().orEmpty())
