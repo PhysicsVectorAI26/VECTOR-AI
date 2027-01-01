@@ -185,40 +185,30 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun saveVectorLocation(location: android.location.Location) {
+        val coordinates = "${location.latitude}, ${location.longitude}"
+        val fallbackTown = "Current GPS location"
+        settings.weatherTown = fallbackTown
+        settings.weatherSpot = "$fallbackTown|${location.latitude}|${location.longitude}"
+
         thread(name = "VECTOR-location") {
-            val coordinates = "${location.latitude}, ${location.longitude}"
             try {
                 val geocoder = Geocoder(this, Locale.getDefault())
                 @Suppress("DEPRECATION")
-                val address = geocoder.getFromLocation(
-                    location.latitude, location.longitude, 1
-                )?.firstOrNull()
-
+                val address = geocoder.getFromLocation(location.latitude, location.longitude, 1)?.firstOrNull()
                 val town = address?.let {
-                    listOfNotNull(
-                        it.subLocality, it.locality, it.subAdminArea,
-                        it.adminArea, it.countryName
-                    ).distinct().joinToString(", ")
-                }?.takeIf { it.isNotBlank() } ?: "GPS coordinates: $coordinates"
-
+                    listOfNotNull(it.subLocality, it.locality, it.subAdminArea, it.adminArea, it.countryName)
+                        .distinct().joinToString(", ")
+                }?.takeIf { it.isNotBlank() } ?: fallbackTown
                 runOnUiThread {
                     settings.weatherTown = town
-                    settings.weatherSpot =
-                        "$town|${location.latitude}|${location.longitude}"
+                    settings.weatherSpot = "$town|${location.latitude}|${location.longitude}"
                     Log.i("VECTOR", "Location saved: $town ($coordinates)")
                 }
             } catch (e: Exception) {
-                runOnUiThread {
-                    val town = "GPS coordinates: $coordinates"
-                    settings.weatherTown = town
-                    settings.weatherSpot =
-                        "$town|${location.latitude}|${location.longitude}"
-                    Log.w("VECTOR", "Address lookup failed; coordinates saved", e)
-                }
+                Log.w("VECTOR", "Address lookup failed; GPS coordinates retained", e)
             }
         }
     }
-
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         // First of all, so even a crash while starting up is kept (Settings → Device shows it)
