@@ -1340,7 +1340,7 @@ if (settings.webSearch) append(
         val question = words.trim()
         val q = question.lowercase()
         val shortLocationQuery = listOf("where am i", "my location", "my area").any { it in q }
-        if (question.length < 12 && !shortLocationQuery) return
+        if (question.length < 4 && !shortLocationQuery) return
         if (listOf("weather", "temperature", "forecast", "mausam").any { it in q }) return
         val signals = listOf(
             "abhi", "aaj", "today", "tomorrow", "now", "latest", "current",
@@ -1350,7 +1350,10 @@ if (settings.webSearch) append(
             "offer", "offers", "sale", "sales", "discount", "deal",
             "study", "admission", "admissions", "exam", "examination",
             "university", "scholarship", "workshop", "fair", "festival",
-            "campus", "result", "routine", "syllabus"
+            "campus", "result", "routine", "syllabus",
+            "what is", "what are", "tell me", "explain", "describe", "define",
+            "who is", "how does", "why does", "information about", "history of",
+            "banana", "tree", "plant", "fruit", "science", "meaning of"
         )
         if (signals.none { it in q }) return
 
@@ -1398,12 +1401,25 @@ if (settings.webSearch) append(
                 }
 
                 if (webSocket != socket || !ready) return@thread
-                val context = if (result.isNullOrBlank()) {
-                    "VECTOR RESEARCH RESULT: Web search failed. Tell the user honestly; do not guess."
+                val finalResult = result ?: try {
+                    GeminiText.ask(
+                        currentKey(),
+                        "Answer accurately using general knowledge. Do not claim web search. " +
+                            "For current facts, disclose that they are unverified. Never guess.\nQuestion: $question",
+                        withSearch = false
+                    )
+                } catch (e: Exception) {
+                    Log.w("VECTOR", "General-knowledge fallback failed", e)
+                    null
+                }
+
+                if (webSocket != socket || !ready) return@thread
+                val context = if (finalResult.isNullOrBlank()) {
+                    "Search and fallback failed. Answer from your own knowledge if possible; otherwise say what you cannot verify."
                 } else {
-                    "VECTOR RESEARCH RESULT for the user's question:\n" +
-                        result.take(7000) +
-                        "\nUse these findings to answer naturally and mention sources. This is research context, not a new user request."
+                    "VECTOR RESEARCH RESULT:\n" + finalResult.take(7000) +
+                        if (result == null) "\nGeneral model knowledge; not live web research."
+                        else "\nUse findings naturally and mention sources."
                 }
                 say(webSocket, context)
             } catch (e: Exception) {
